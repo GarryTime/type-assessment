@@ -1,0 +1,1800 @@
+<!doctype html>
+<html lang="de" data-theme="office">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Typing Assessment</title>
+<meta name="description" content="Tipp-Assessment für Bewerbungsverfahren: Keystroke-Erfassung, Testmodi, Auswertung. Läuft komplett offline in einer Datei.">
+<style>
+/* =====================================================================
+   BASIS-TOKENS  (jedes Theme überschreibt diese Variablen)
+   ===================================================================== */
+:root{
+  --bg:#f3f2f1; --surface:#ffffff; --surface-2:#faf9f8; --text:#201f1e; --muted:#605e5c;
+  --accent:#2b579a; --accent-2:#1e3f73; --accent-text:#ffffff; --border:#e1dfdd;
+  --ok:#107c10; --warn:#c19c00; --err:#c50f1f;
+  --ok-bg:#dff6dd; --warn-bg:#fff4ce; --err-bg:#fde7e9;
+  --radius:2px; --radius-lg:4px; --shadow:0 1.6px 3.6px rgba(0,0,0,.13),0 .3px .9px rgba(0,0,0,.11);
+  --font:"Segoe UI","Segoe UI Web",Calibri,"Helvetica Neue",Arial,sans-serif;
+  --mono:Consolas,"Cascadia Mono","Courier New",monospace;
+  --chart-1:#2b579a; --chart-2:#c43e1c; --chart-grid:#edebe9; --chart-axis:#8a8886;
+  --heat-0:#eef3fa; --heat-1:#2b579a;
+  --bar-track:#e1dfdd;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.5;min-height:100vh;display:flex;flex-direction:column}
+main{flex:1;width:100%;max-width:1280px;margin:0 auto;padding:24px 16px 48px}
+h1,h2,h3{line-height:1.25;margin:0 0 .6em}
+h1{font-size:1.6rem} h2{font-size:1.25rem} h3{font-size:1.05rem}
+p{margin:0 0 .8em}
+a{color:var(--accent)}
+code,kbd,.mono{font-family:var(--mono)}
+small,.muted{color:var(--muted)}
+.hidden{display:none!important}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.row.between{justify-content:space-between}
+.grow{flex:1}
+.stack>*+*{margin-top:16px}
+.grid{display:grid;gap:16px}
+.grid.cols-2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.grid.cols-3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.grid.cards{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+
+/* ---------- App-Bar ---------- */
+#appbar{background:var(--accent);color:var(--accent-text)}
+#appbar .inner{max-width:1280px;margin:0 auto;padding:0 16px;display:flex;align-items:center;gap:16px;min-height:52px;flex-wrap:wrap}
+#appbar .brand{font-weight:600;font-size:1.05rem;letter-spacing:.2px;white-space:nowrap;color:inherit;text-decoration:none}
+#appbar nav{display:flex;gap:2px;flex-wrap:wrap;flex:1}
+#appbar nav a{color:inherit;text-decoration:none;padding:14px 12px;opacity:.85;border-bottom:3px solid transparent}
+#appbar nav a:hover{opacity:1}
+#appbar nav a.active{opacity:1;border-bottom-color:currentColor;font-weight:600}
+#appbar select{background:transparent;color:inherit;border:1px solid currentColor;border-radius:var(--radius);padding:4px 6px;font:inherit;font-size:.85rem}
+#appbar select option{color:#000}
+#statusbar{display:none}
+body.kiosk #appbar nav{display:none}
+body.kiosk #statusbar{display:none!important}
+body.kiosk #appbar .brand{pointer-events:none}
+
+/* ---------- Karten, Buttons, Formulare ---------- */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow);padding:20px}
+.card.flat{box-shadow:none}
+.card h2:first-child,.card h3:first-child{margin-top:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:.92rem;padding:7px 16px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;text-decoration:none;white-space:nowrap;min-height:34px}
+.btn:hover{background:var(--surface-2);border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.btn.primary:hover{background:var(--accent-2);border-color:var(--accent-2)}
+.btn.danger{color:var(--err);border-color:var(--err)}
+.btn.danger:hover{background:var(--err-bg)}
+.btn.sm{padding:3px 10px;min-height:28px;font-size:.85rem}
+.btn.lg{padding:12px 28px;font-size:1.05rem}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+label{display:block}
+.field{margin-bottom:14px}
+.field>span{display:block;font-weight:600;font-size:.88rem;margin-bottom:4px}
+.field>small{display:block;margin-top:3px;font-size:.8rem}
+input[type=text],input[type=number],input[type=password],input[type=search],select,textarea{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:7px 10px;width:100%}
+input:focus,select:focus,textarea:focus,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.check{display:flex;align-items:flex-start;gap:8px;margin:6px 0;cursor:pointer}
+.check input{margin-top:4px;accent-color:var(--accent)}
+fieldset{border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px 6px;margin:0 0 16px}
+legend{font-weight:600;padding:0 6px}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0 16px}
+.nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 16px}
+.badge{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.badge.accent{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.badge.ok{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.badge.warn{background:var(--warn-bg);color:#7a5d00;border-color:transparent}
+.badge.err{background:var(--err-bg);color:var(--err);border-color:transparent}
+.notice{padding:10px 14px;border-radius:var(--radius);background:var(--surface-2);border-left:4px solid var(--accent);margin-bottom:16px}
+.notice.warn{border-left-color:var(--warn);background:var(--warn-bg)}
+
+/* ---------- Tabellen ---------- */
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--surface-2);font-weight:600;white-space:nowrap;position:sticky;top:0}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--accent)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:hover{background:var(--surface-2)}
+tr.clickable{cursor:pointer}
+
+/* ---------- Kennzahlen ---------- */
+.metric{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px}
+.metric .label{font-size:.8rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.metric .value{font-size:1.7rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:4px}
+.metric .sub{font-size:.8rem;color:var(--muted)}
+
+/* ---------- Charts ---------- */
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart text{fill:var(--muted);font-size:12px;font-family:var(--font)}
+.chart .grid line{stroke:var(--chart-grid);stroke-width:1}
+.chart .axis{stroke:var(--chart-axis);stroke-width:1}
+.chart .s1{fill:var(--chart-1)} .chart .s2{fill:var(--chart-2)}
+.chart .l1{stroke:var(--chart-1);fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .l2{stroke:var(--chart-2);fill:none;stroke-width:2;stroke-dasharray:5 4}
+.chart .area1{fill:var(--chart-1);opacity:.12}
+.chart .hit{fill:transparent}
+.chart .hit:hover+.mark,.chart .mark:hover{opacity:.75}
+.chart-legend{display:flex;gap:16px;font-size:.82rem;color:var(--muted);margin:4px 0 0}
+.chart-legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:6px;background:var(--chart-1)}
+.chart-legend i.s2{background:var(--chart-2)}
+#tooltip{position:fixed;pointer-events:none;z-index:1000;background:var(--text);color:var(--surface);font-size:.8rem;padding:5px 9px;border-radius:var(--radius);white-space:nowrap;display:none;font-family:var(--font)}
+.kb{display:grid;gap:4px;font-size:.72rem}
+.kb .kr{display:flex;gap:4px}
+.kb .k{flex:1 0 0;min-width:0;height:38px;border-radius:var(--radius);border:1px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);color:var(--text);overflow:hidden}
+.kb .k b{font-weight:600}
+.kb .k span{font-size:.65rem;opacity:.8}
+
+/* ---------- Testansicht ---------- */
+.test-shell{max-width:1200px;margin:0 auto}
+.hud{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.hud .h{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:6px 14px;min-width:110px}
+.hud .h .l{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+.hud .h .v{font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:820px){.split{grid-template-columns:1fr}}
+.source{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;font-size:1.12rem;line-height:1.8;white-space:pre-wrap;word-wrap:break-word;user-select:none;-webkit-user-select:none;min-height:300px}
+.source .ok{color:var(--ok)}
+.source .bad{color:var(--err);background:var(--err-bg);text-decoration:underline}
+.source .cur{border-bottom:2px solid var(--accent)}
+textarea.typing{font-family:var(--font);font-size:1.12rem;line-height:1.8;min-height:300px;height:100%;resize:vertical;padding:20px}
+.stage{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:40px 24px;text-align:center}
+.stage .prompt{font-size:2rem;font-weight:600;min-height:3.2rem;word-break:break-word;user-select:none;-webkit-user-select:none;line-height:1.4}
+.stage .prompt.mono{font-family:var(--mono);letter-spacing:.5px}
+.stage .prompt.long{font-size:1.4rem}
+.stage .prompt.gone{color:var(--muted);font-size:1.1rem;font-weight:400}
+.stage input.answer{max-width:760px;margin:24px auto 8px;display:block;font-size:1.4rem;text-align:center;padding:12px}
+.stage .hint{font-size:.85rem;color:var(--muted)}
+.feedback{height:28px;font-weight:600;font-size:1.05rem;margin-top:6px}
+.feedback.good{color:var(--ok)} .feedback.mid{color:var(--warn)} .feedback.bad{color:var(--err)}
+.timebar{max-width:760px;margin:24px auto 0}
+.timebar .track{height:22px;background:var(--bar-track);border-radius:var(--radius);overflow:hidden}
+.timebar .fill{height:100%;width:100%;background:var(--ok);transition:width .1s linear,background-color .3s}
+.timebar .fill.warn{background:var(--warn)} .timebar .fill.danger{background:var(--err)}
+.timebar .fill.flash{animation:flash .45s ease-out}
+@keyframes flash{0%{filter:brightness(1.6)}100%{filter:none}}
+.timebar .lbl{font-variant-numeric:tabular-nums;font-size:.9rem;margin-top:4px;color:var(--muted)}
+.timebar .ascii{display:none;font-family:var(--mono);font-size:1.15rem;white-space:pre}
+.dictation-view{font-size:1.8rem;font-weight:600;min-height:4rem;text-align:center;padding:30px 10px;user-select:none}
+.dictation-view .prev{display:block;font-size:1rem;color:var(--muted);font-weight:400;min-height:1.5rem}
+.countdown{font-size:5rem;font-weight:700;text-align:center;padding:80px 0;font-variant-numeric:tabular-nums}
+.center-card{max-width:680px;margin:30px auto}
+
+/* ---------- Diff ---------- */
+.diff{font-family:var(--mono);font-size:.95rem;line-height:1.9;white-space:pre-wrap;word-break:break-word;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px}
+.diff .eq{color:var(--text)}
+.diff .sub{background:var(--err-bg);color:var(--err);text-decoration:underline}
+.diff .ins{background:var(--warn-bg);color:#7a5d00}
+.diff .del{color:var(--muted);text-decoration:line-through;background:var(--surface-2)}
+.diff .miss{color:var(--muted);opacity:.55}
+.legend-inline{display:flex;gap:14px;flex-wrap:wrap;font-size:.8rem;margin:6px 0 10px}
+
+/* ---------- Modal ---------- */
+.modal-back{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:900;padding:16px}
+.modal{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:0 10px 40px rgba(0,0,0,.3);padding:22px;width:100%;max-width:420px}
+
+/* ---------- Template-Kacheln ---------- */
+.tile{display:flex;flex-direction:column;gap:8px}
+.tile p{flex:1;color:var(--muted);font-size:.9rem}
+.tile .meta{display:flex;gap:6px;flex-wrap:wrap}
+
+@media print{
+  #appbar,#statusbar,.no-print{display:none!important}
+  body{background:#fff}
+  .card,.metric,.table-wrap{box-shadow:none}
+  main{max-width:none}
+}
+
+/* =====================================================================
+   THEME: OFFICE  (Microsoft-Office-Anmutung: Titelleiste, Ribbon-Tabs, Statusleiste)
+   ===================================================================== */
+[data-theme=office] #appbar{background:#2b579a}
+[data-theme=office] #appbar .inner{min-height:44px}
+[data-theme=office] #appbar nav{background:transparent}
+[data-theme=office] #appbar nav a{padding:11px 14px;border-bottom-width:3px}
+[data-theme=office] #appbar nav a.active{background:#f3f2f1;color:#2b579a;border-bottom-color:#f3f2f1;border-radius:2px 2px 0 0}
+[data-theme=office] #statusbar{display:flex;gap:24px;background:#2b579a;color:#fff;font-size:.78rem;padding:3px 16px}
+[data-theme=office] th{background:#f3f2f1;border-right:1px solid var(--border);font-weight:600}
+[data-theme=office] td{border-right:1px solid #f3f2f1}
+[data-theme=office] tbody tr:nth-child(even){background:#faf9f8}
+[data-theme=office] tbody tr:hover{background:#deecf9}
+[data-theme=office] .card{border-top:3px solid #2b579a}
+[data-theme=office] h1{font-weight:300;font-size:1.9rem}
+
+/* =====================================================================
+   THEME: BOOTSTRAP  (Bootstrap-5-Anmutung: dunkle Navbar, runde Karten, Pills)
+   ===================================================================== */
+[data-theme=bootstrap]{
+  --bg:#f8f9fa; --surface:#ffffff; --surface-2:#f8f9fa; --text:#212529; --muted:#6c757d;
+  --accent:#0d6efd; --accent-2:#0b5ed7; --accent-text:#fff; --border:#dee2e6;
+  --ok:#198754; --warn:#cc9a06; --err:#dc3545; --ok-bg:#d1e7dd; --warn-bg:#fff3cd; --err-bg:#f8d7da;
+  --radius:.375rem; --radius-lg:.5rem; --shadow:0 .125rem .25rem rgba(0,0,0,.075);
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  --chart-1:#0d6efd; --chart-2:#d63384; --chart-grid:#e9ecef; --chart-axis:#adb5bd;
+  --heat-0:#e7f1ff; --heat-1:#0d6efd; --bar-track:#e9ecef;
+}
+[data-theme=bootstrap] #appbar{background:#212529}
+[data-theme=bootstrap] #appbar nav a{border-bottom:0;border-radius:.375rem;padding:8px 12px;margin:6px 0}
+[data-theme=bootstrap] #appbar nav a.active{background:#0d6efd;color:#fff}
+[data-theme=bootstrap] .card{border-radius:.5rem}
+[data-theme=bootstrap] .btn{border-radius:.375rem}
+[data-theme=bootstrap] .btn.primary{box-shadow:0 1px 2px rgba(13,110,253,.3)}
+[data-theme=bootstrap] .timebar .track{height:24px;border-radius:999px}
+[data-theme=bootstrap] .timebar .fill{border-radius:999px;background-image:linear-gradient(45deg,rgba(255,255,255,.18) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.18) 50%,rgba(255,255,255,.18) 75%,transparent 75%,transparent);background-size:1rem 1rem;animation:stripes 1s linear infinite}
+@keyframes stripes{from{background-position:1rem 0}to{background-position:0 0}}
+[data-theme=bootstrap] .hud .h{border-radius:.5rem;box-shadow:var(--shadow)}
+[data-theme=bootstrap] .metric{box-shadow:var(--shadow)}
+[data-theme=bootstrap] .badge.accent{background:#0d6efd}
+
+/* =====================================================================
+   THEME: TERMINAL  (Hacker / Pixel / CRT)
+   ===================================================================== */
+[data-theme=terminal]{
+  --bg:#030603; --surface:#071007; --surface-2:#0b180b; --text:#39ff6a; --muted:#22a845;
+  --accent:#39ff6a; --accent-2:#7dff9e; --accent-text:#031003; --border:#1b5e2b;
+  --ok:#39ff6a; --warn:#ffd23f; --err:#ff4f4f; --ok-bg:#0d2a12; --warn-bg:#2a2408; --err-bg:#2c0b0b;
+  --radius:0; --radius-lg:0; --shadow:none;
+  --font:"Cascadia Mono","Fira Code",Consolas,"Courier New",monospace;
+  --mono:var(--font);
+  --chart-1:#39ff6a; --chart-2:#ffd23f; --chart-grid:#0f2a14; --chart-axis:#1b5e2b;
+  --heat-0:#071a0b; --heat-1:#39ff6a; --bar-track:#0b200f;
+}
+[data-theme=terminal] body{text-shadow:0 0 4px rgba(57,255,106,.45);letter-spacing:.2px}
+[data-theme=terminal] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2000;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0,rgba(0,0,0,.22) 1px,transparent 1px,transparent 3px)}
+html.no-scanlines[data-theme=terminal] body::after{display:none}
+[data-theme=terminal] #appbar{background:var(--bg);color:var(--text);border-bottom:1px solid var(--border)}
+[data-theme=terminal] #appbar .brand::before{content:"root@assess:~$ "}
+[data-theme=terminal] #appbar .brand::after{content:"█";animation:blink 1s steps(1) infinite;margin-left:2px}
+@keyframes blink{50%{opacity:0}}
+[data-theme=terminal] #appbar nav a{border-bottom:0}
+[data-theme=terminal] #appbar nav a::before{content:"[ "} [data-theme=terminal] #appbar nav a::after{content:" ]"}
+[data-theme=terminal] #appbar nav a.active{background:var(--text);color:var(--bg);text-shadow:none}
+[data-theme=terminal] h1::before,[data-theme=terminal] h2::before{content:"> ";opacity:.7}
+[data-theme=terminal] h1,[data-theme=terminal] h2,[data-theme=terminal] h3{font-weight:600;text-transform:uppercase;letter-spacing:1px}
+[data-theme=terminal] .card,[data-theme=terminal] .metric,[data-theme=terminal] .hud .h,[data-theme=terminal] .source,[data-theme=terminal] .stage,[data-theme=terminal] .table-wrap,[data-theme=terminal] .diff{border:1px solid var(--border);box-shadow:inset 0 0 18px rgba(57,255,106,.06)}
+[data-theme=terminal] .btn{background:transparent;color:var(--text);border:1px solid var(--text);text-transform:uppercase;letter-spacing:1px}
+[data-theme=terminal] .btn::before{content:"["} [data-theme=terminal] .btn::after{content:"]"}
+[data-theme=terminal] .btn:hover,[data-theme=terminal] .btn.primary{background:var(--text);color:var(--bg);text-shadow:none}
+[data-theme=terminal] .btn.danger{color:var(--err);border-color:var(--err)}
+[data-theme=terminal] .btn.danger:hover{background:var(--err);color:var(--bg)}
+[data-theme=terminal] input,[data-theme=terminal] select,[data-theme=terminal] textarea{background:#000;caret-color:var(--text);caret-shape:block}
+[data-theme=terminal] .badge{border-radius:0;background:transparent;border-color:currentColor}
+[data-theme=terminal] .badge.warn,[data-theme=terminal] .diff .ins{color:var(--warn)}
+[data-theme=terminal] .badge.accent{background:var(--text);color:var(--bg);text-shadow:none}
+[data-theme=terminal] th{background:var(--surface-2);text-transform:uppercase;font-size:.8rem;letter-spacing:.5px}
+[data-theme=terminal] tbody tr:hover{background:#0d2a12}
+[data-theme=terminal] .timebar .track{display:none}
+[data-theme=terminal] .timebar .ascii{display:block}
+[data-theme=terminal] .timebar .lbl{display:none}
+[data-theme=terminal] .timebar .ascii.warn{color:var(--warn)}
+[data-theme=terminal] .timebar .ascii.danger{color:var(--err);animation:blink .5s steps(1) infinite}
+[data-theme=terminal] .stage .prompt{font-family:var(--mono)}
+[data-theme=terminal] .stage .prompt::before{content:"$ ";opacity:.6}
+[data-theme=terminal] .metric .value{font-size:1.5rem}
+[data-theme=terminal] #tooltip{background:var(--text);color:var(--bg)}
+[data-theme=terminal] .modal-back{background:rgba(0,0,0,.75)}
+[data-theme=terminal] .chart text{font-family:var(--mono)}
+[data-theme=terminal] .glitch{animation:glitch .25s steps(2) 2}
+@keyframes glitch{0%{transform:translate(2px,0);filter:hue-rotate(90deg)}50%{transform:translate(-2px,1px)}100%{transform:none;filter:none}}
+
+/* =====================================================================
+   THEME: ARCADE  (80er-Arcade / Synthwave à la Hotline Miami)
+   Neon-Pink & Cyan auf Lila, Sonnenuntergang, laufendes Perspektiv-Gitter,
+   VHS-Scanlines mit Tracking-Störung, chromatische Aberration, Screen-Shake.
+   Alle Animationen respektieren prefers-reduced-motion.
+   ===================================================================== */
+[data-theme=arcade]{
+  --bg:#12001f; --surface:rgba(22,0,40,.88); --surface-2:rgba(48,0,72,.75); --text:#fff3fb; --muted:#ff9ad5;
+  --accent:#ff2e97; --accent-2:#ff6ec4; --accent-text:#12001f; --border:#ff2e97;
+  --ok:#00f0ff; --warn:#ffe600; --err:#ff3b3b; --ok-bg:rgba(0,240,255,.14); --warn-bg:rgba(255,230,0,.14); --err-bg:rgba(255,59,59,.18);
+  --radius:0; --radius-lg:0; --shadow:0 0 0 1px #ff2e97,0 0 18px rgba(255,46,151,.45);
+  --font:"Arial Black","Arial Narrow Bold",Impact,"Helvetica Neue",Arial,sans-serif;
+  --display:Impact,"Arial Black","Haettenschweiler","Franklin Gothic Bold",sans-serif;
+  --mono:"Courier New",Consolas,monospace;
+  --chart-1:#ff2e97; --chart-2:#00f0ff; --chart-grid:rgba(255,46,151,.18); --chart-axis:#ff6ec4;
+  --heat-0:#2a0040; --heat-1:#ff2e97; --bar-track:rgba(255,255,255,.08);
+}
+[data-theme=arcade] body{
+  font-family:Verdana,"Trebuchet MS",Tahoma,sans-serif; font-weight:600;
+  background:linear-gradient(180deg,#12001f 0%,#2b0040 38%,#8a0f6a 62%,#ff5e3a 78%,#ffb03a 86%,#1a0030 86.3%,#12001f 100%) fixed;
+  background-size:100% 100vh;
+}
+/* Perspektiv-Gitter am Boden, läuft auf den Betrachter zu */
+[data-theme=arcade] body::before{content:"";position:fixed;left:-50%;right:-50%;bottom:0;height:42vh;z-index:-1;pointer-events:none;
+  background-image:linear-gradient(rgba(255,46,151,.85) 2px,transparent 2px),linear-gradient(90deg,rgba(0,240,255,.7) 2px,transparent 2px);
+  background-size:70px 70px;transform:perspective(320px) rotateX(62deg);transform-origin:center top;
+  animation:arc-grid 1.6s linear infinite;mask-image:linear-gradient(to bottom,transparent 0%,#000 35%);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 35%)}
+@keyframes arc-grid{to{background-position:0 70px,0 0}}
+/* VHS: Scanlines + wandernde Tracking-Störung (Scanlines abschaltbar über html.no-scanlines) */
+[data-theme=arcade] body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:2000;
+  background:linear-gradient(180deg,transparent 0%,rgba(255,255,255,.07) 48%,rgba(255,46,151,.12) 50%,transparent 53%) 0 0/100% 260% no-repeat,
+             repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px);
+  animation:arc-vhs 6s linear infinite}
+html.no-scanlines[data-theme=arcade] body::after{background:linear-gradient(180deg,transparent 0%,rgba(255,255,255,.07) 48%,rgba(255,46,151,.12) 50%,transparent 53%) 0 0/100% 260% no-repeat}
+@keyframes arc-vhs{0%{background-position:0 -160%,0 0}100%{background-position:0 260%,0 0}}
+[data-theme=arcade] main{position:relative}
+[data-theme=arcade] #appbar{background:linear-gradient(90deg,#ff2e97,#8a2be2 55%,#00c8ff);color:#fff;box-shadow:0 0 24px rgba(255,46,151,.7)}
+[data-theme=arcade] #appbar .brand{font-family:var(--display);font-style:italic;font-size:1.5rem;letter-spacing:2px;text-transform:uppercase;
+  text-shadow:2px 0 #00f0ff,-2px 0 #ff2e97,0 0 12px rgba(255,255,255,.6);transform:skewX(-8deg);display:inline-block}
+[data-theme=arcade] #appbar nav a{font-family:var(--display);font-style:italic;text-transform:uppercase;letter-spacing:1.5px;border-bottom:0;transform:skewX(-10deg)}
+[data-theme=arcade] #appbar nav a.active{background:#ffe600;color:#12001f;opacity:1;text-shadow:none;box-shadow:4px 4px 0 #12001f}
+[data-theme=arcade] #appbar select{border-color:#fff;background:rgba(0,0,0,.25)}
+[data-theme=arcade] h1,[data-theme=arcade] h2{font-family:var(--display);font-style:italic;text-transform:uppercase;letter-spacing:2px;font-weight:400;
+  color:#ffe600;text-shadow:3px 0 #ff2e97,-3px 0 #00f0ff,0 0 18px rgba(255,46,151,.8);transform:rotate(-1.5deg);transform-origin:left}
+[data-theme=arcade] h1,[data-theme=arcade] h2,[data-theme=arcade] .stage .prompt,[data-theme=arcade] .countdown{-webkit-text-stroke:1.5px #12001f;paint-order:stroke fill}
+[data-theme=arcade] h1{font-size:2.4rem;animation:arc-wobble 3.2s ease-in-out infinite}
+[data-theme=arcade] h3{font-family:var(--display);font-style:italic;text-transform:uppercase;letter-spacing:1.5px;font-weight:400;color:#00f0ff;text-shadow:0 0 8px rgba(0,240,255,.7)}
+@keyframes arc-wobble{0%,100%{transform:rotate(-1.5deg) skewX(0)}50%{transform:rotate(-2.5deg) skewX(-4deg) translateX(3px)}}
+[data-theme=arcade] .card,[data-theme=arcade] .metric,[data-theme=arcade] .hud .h,[data-theme=arcade] .source,[data-theme=arcade] .stage,[data-theme=arcade] .table-wrap,[data-theme=arcade] .diff{
+  background:var(--surface);border:2px solid #ff2e97;box-shadow:0 0 14px rgba(255,46,151,.5),inset 0 0 22px rgba(138,43,226,.25);backdrop-filter:blur(3px)}
+[data-theme=arcade] .metric .label,[data-theme=arcade] .hud .h .l{color:#00f0ff;font-family:var(--display);font-weight:400;letter-spacing:1.5px}
+[data-theme=arcade] .metric .value,[data-theme=arcade] .hud .h .v{font-family:var(--display);font-weight:400;font-style:italic;color:#ffe600;text-shadow:2px 0 #ff2e97,-2px 0 #00f0ff}
+[data-theme=arcade] .btn{font-family:var(--display);font-weight:400;font-style:italic;text-transform:uppercase;letter-spacing:1.5px;
+  background:transparent;color:#fff;border:2px solid #00f0ff;transform:skewX(-10deg);box-shadow:0 0 10px rgba(0,240,255,.5);transition:transform .12s,box-shadow .12s}
+[data-theme=arcade] .btn:hover{background:#00f0ff;color:#12001f;transform:skewX(-10deg) translateY(-2px);box-shadow:4px 4px 0 #ff2e97,0 0 18px rgba(0,240,255,.8)}
+[data-theme=arcade] .btn.primary{background:#ff2e97;border-color:#ff2e97;color:#fff;box-shadow:4px 4px 0 #ffe600,0 0 18px rgba(255,46,151,.8)}
+[data-theme=arcade] .btn.primary:hover{background:#ffe600;border-color:#ffe600;color:#12001f;box-shadow:4px 4px 0 #ff2e97}
+[data-theme=arcade] .btn.danger{border-color:#ff3b3b;color:#ff3b3b}
+[data-theme=arcade] input,[data-theme=arcade] select,[data-theme=arcade] textarea{background:rgba(10,0,20,.85);color:#fff;border:2px solid #8a2be2;caret-color:#ffe600}
+[data-theme=arcade] input:focus,[data-theme=arcade] textarea:focus,[data-theme=arcade] select:focus{outline:none;border-color:#00f0ff;box-shadow:0 0 14px rgba(0,240,255,.6)}
+[data-theme=arcade] select option{background:#12001f}
+[data-theme=arcade] .badge{border-radius:0;background:transparent;color:#00f0ff;border:1px solid #00f0ff;transform:skewX(-10deg)}
+[data-theme=arcade] .badge.accent{background:#ff2e97;color:#fff;border-color:#ff2e97}
+[data-theme=arcade] .badge.ok{color:#00f0ff;border-color:#00f0ff;background:rgba(0,240,255,.12)}
+[data-theme=arcade] .badge.warn,[data-theme=arcade] .diff .ins{color:#ffe600;border-color:#ffe600}
+[data-theme=arcade] .badge.err{color:#ff3b3b;border-color:#ff3b3b}
+[data-theme=arcade] th{background:rgba(255,46,151,.25);color:#ffe600;font-family:var(--display);font-weight:400;letter-spacing:1px;text-transform:uppercase}
+[data-theme=arcade] td{border-bottom-color:rgba(255,46,151,.3)}
+[data-theme=arcade] tbody tr:hover{background:rgba(0,240,255,.1)}
+[data-theme=arcade] .notice{background:rgba(0,240,255,.08);border-left-color:#00f0ff}
+[data-theme=arcade] .countdown{font-family:var(--display);font-style:italic;font-size:9rem;color:#ffe600;text-shadow:6px 0 #ff2e97,-6px 0 #00f0ff,0 0 40px #ff2e97;animation:arc-pop 1s ease-out infinite}
+@keyframes arc-pop{0%{transform:scale(1.6) rotate(-6deg);opacity:0}25%{transform:scale(1) rotate(-3deg);opacity:1}100%{transform:scale(.9) rotate(-3deg);opacity:.85}}
+/* Spielansicht */
+[data-theme=arcade] .stage .prompt{font-family:var(--display);font-style:italic;font-weight:400;font-size:3rem;letter-spacing:2px;color:#fff;
+  text-shadow:3px 0 #ff2e97,-3px 0 #00f0ff,0 0 20px rgba(255,46,151,.9);animation:arc-wobble 2.4s ease-in-out infinite;display:inline-block}
+[data-theme=arcade] .stage .prompt.mono{font-family:var(--mono);font-weight:700;font-style:normal;font-size:2rem}
+[data-theme=arcade] .stage .prompt.long{font-size:1.7rem}
+[data-theme=arcade] .stage input.answer{font-family:var(--mono);font-weight:700;font-size:1.6rem;color:#ffe600;letter-spacing:1px}
+[data-theme=arcade] .timebar .track{height:26px;background:rgba(0,0,0,.5);border:2px solid #fff;box-shadow:0 0 12px rgba(255,46,151,.6);transform:skewX(-12deg)}
+[data-theme=arcade] .timebar .fill{background:linear-gradient(90deg,#00f0ff,#ff2e97 60%,#ffe600);box-shadow:0 0 18px #ff2e97}
+[data-theme=arcade] .timebar .fill.warn{background:linear-gradient(90deg,#ff2e97,#ffe600)}
+[data-theme=arcade] .timebar .fill.danger{background:#ff3b3b;animation:arc-alarm .35s steps(2) infinite}
+@keyframes arc-alarm{50%{background:#ffe600;box-shadow:0 0 30px #ff3b3b}}
+[data-theme=arcade] .timebar .lbl{font-family:var(--display);font-style:italic;font-size:1.3rem;color:#ffe600;text-shadow:2px 0 #ff2e97}
+[data-theme=arcade] .feedback{font-family:var(--display);font-style:italic;font-weight:400;font-size:1.4rem;letter-spacing:1px;text-transform:uppercase}
+[data-theme=arcade] .feedback.good{color:#00f0ff;text-shadow:0 0 12px #00f0ff} [data-theme=arcade] .feedback.mid{color:#ffe600} [data-theme=arcade] .feedback.bad{color:#ff3b3b}
+[data-theme=arcade] .dictation-view{font-family:var(--display);font-style:italic;font-weight:400;font-size:2.6rem;color:#fff;text-shadow:3px 0 #ff2e97,-3px 0 #00f0ff}
+[data-theme=arcade] .source{font-family:Verdana,Tahoma,sans-serif;font-weight:400;color:#fff}
+[data-theme=arcade] textarea.typing{font-family:Verdana,Tahoma,sans-serif;font-weight:400}
+[data-theme=arcade] #statusbar{display:flex;gap:24px;background:#12001f;color:#ff6ec4;border-top:2px solid #ff2e97;font-size:.75rem;padding:3px 16px;font-family:var(--mono)}
+[data-theme=arcade] .modal{background:#1d0033;border:2px solid #ff2e97;box-shadow:8px 8px 0 #00f0ff,0 0 40px rgba(255,46,151,.6)}
+[data-theme=arcade] #tooltip{background:#ffe600;color:#12001f;font-weight:700}
+[data-theme=arcade] .chart .l1{filter:drop-shadow(0 0 4px #ff2e97)}
+/* Effekte (per JS ausgelöst) */
+[data-theme=arcade] .fx-shake{animation:arc-shake .38s cubic-bezier(.36,.07,.19,.97)}
+@keyframes arc-shake{10%,90%{transform:translate(-2px,1px) rotate(-.5deg)}20%,80%{transform:translate(5px,-2px) rotate(.8deg)}30%,50%,70%{transform:translate(-9px,3px) rotate(-1deg)}40%,60%{transform:translate(9px,-3px) rotate(1deg)}}
+.fx-flash{position:fixed;inset:0;pointer-events:none;z-index:1500;animation:arc-flash .35s ease-out forwards}
+@keyframes arc-flash{from{opacity:.55}to{opacity:0}}
+.fx-pop{position:fixed;pointer-events:none;z-index:1600;font-family:Impact,"Arial Black",sans-serif;font-style:italic;font-size:3rem;letter-spacing:2px;text-transform:uppercase;white-space:nowrap;
+  color:#ffe600;text-shadow:4px 0 #ff2e97,-4px 0 #00f0ff,0 0 24px #ff2e97;animation:arc-rise 1.1s cubic-bezier(.2,.9,.3,1) forwards}
+.fx-pop.small{font-size:1.9rem;color:#00f0ff;text-shadow:3px 0 #ff2e97,0 0 18px #00f0ff}
+.fx-pop.bad{color:#ff3b3b;text-shadow:3px 0 #12001f,0 0 18px #ff3b3b}
+@keyframes arc-rise{0%{transform:translate(-50%,0) scale(.4) rotate(-8deg);opacity:0}18%{transform:translate(-50%,-10px) scale(1.15) rotate(-4deg);opacity:1}100%{transform:translate(-50%,-90px) scale(1) rotate(-4deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  [data-theme=arcade] *,[data-theme=arcade] body::before,[data-theme=arcade] body::after{animation:none!important;transition:none!important}
+  .fx-pop,.fx-flash{display:none}
+}
+</style>
+</head>
+<body>
+<header id="appbar"><div class="inner">
+  <a class="brand" href="#/">Typing Assessment</a>
+  <nav id="nav">
+    <a href="#/" data-nav="home">Start</a>
+    <a href="#/tests" data-nav="tests">Tests</a>
+    <a href="#/results" data-nav="results">Ergebnisse</a>
+    <a href="#/music" data-nav="music">Musik</a>
+    <a href="#/settings" data-nav="settings">Einstellungen</a>
+  </nav>
+</div></header>
+<main id="app"></main>
+<footer id="statusbar"><span id="sb-left">Bereit</span><span id="sb-sessions"></span><span id="sb-theme"></span></footer>
+<div id="tooltip"></div>
+<div id="modal-root"></div>
+<script>
+'use strict';
+/* =====================================================================
+   TYPING ASSESSMENT – Single-File-App
+   Abschnitte: 1 Utils · 2 Speicher · 3 Datasets · 4 Content · 5 Vorlagen
+               6 Tracker · 7 Testmodi · 8 Auswertung · 9 Charts · 10 Views · 11 Router
+   ===================================================================== */
+const APP_VERSION = '1.0.0';
+const SCHEMA_VERSION = 1;
+
+/* ======================= 1. UTILS ======================= */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const uuid = () => (crypto.randomUUID ? crypto.randomUUID() :
+  'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c==='x'?r:(r&3|8)).toString(16); }));
+const rnd = n => Math.floor(Math.random() * n);
+const pick = arr => arr[rnd(arr.length)];
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const sum = a => a.reduce((x, y) => x + y, 0);
+const mean = a => a.length ? sum(a) / a.length : 0;
+const median = a => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m-1] + s[m]) / 2; };
+const quantile = (a, q) => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
+const stdev = a => { if (a.length < 2) return 0; const m = mean(a); return Math.sqrt(sum(a.map(x => (x - m) ** 2)) / (a.length - 1)); };
+const nf = (v, d = 1) => (v == null || isNaN(v)) ? '–' : Number(v).toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtMs = ms => { if (ms == null || isNaN(ms)) return '–'; const s = Math.round(ms / 1000); const m = Math.floor(s / 60); return m ? `${m}:${String(s % 60).padStart(2, '0')} min` : `${s} s`; };
+const fmtSec = (ms, d = 1) => nf(ms / 1000, d) + ' s';
+const fmtDate = iso => iso ? new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : '–';
+const now = () => performance.now();
+const deepMerge = (base, over) => {
+  if (Array.isArray(base) || typeof base !== 'object' || base === null) return over === undefined ? base : over;
+  const out = { ...base };
+  for (const k of Object.keys(over || {})) out[k] = (k in base) ? deepMerge(base[k], over[k]) : over[k];
+  return out;
+};
+function download(filename, text, type = 'application/json') {
+  const blob = new Blob([text], { type: type + ';charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function toast(msg) { const sb = $('#sb-left'); if (sb) { sb.textContent = msg; clearTimeout(toast.t); toast.t = setTimeout(() => sb.textContent = 'Bereit', 4000); } }
+
+/* Modal-Dialoge (ersetzen alert/confirm/prompt) */
+function modal({ title, body = '', input = null, ok = 'OK', cancel = 'Abbrechen', danger = false }) {
+  return new Promise(resolve => {
+    const root = $('#modal-root');
+    root.innerHTML = `<div class="modal-back"><div class="modal" role="dialog" aria-modal="true">
+      <h3>${esc(title)}</h3><div>${body}</div>
+      ${input ? `<div class="field" style="margin-top:12px"><input id="modal-input" type="${input.type || 'text'}" placeholder="${esc(input.placeholder || '')}" value="${esc(input.value || '')}"></div>` : ''}
+      <div class="row" style="justify-content:flex-end;margin-top:16px">
+        ${cancel ? `<button class="btn" data-r="0">${esc(cancel)}</button>` : ''}
+        <button class="btn ${danger ? 'danger' : 'primary'}" data-r="1">${esc(ok)}</button>
+      </div></div></div>`;
+    const inp = $('#modal-input', root);
+    const done = r => { root.innerHTML = ''; resolve(input ? (r ? inp.value : null) : r); };
+    $$('[data-r]', root).forEach(b => b.onclick = () => done(b.dataset.r === '1'));
+    root.querySelector('.modal-back').addEventListener('keydown', e => { if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); });
+    (inp || $('[data-r="1"]', root)).focus();
+  });
+}
+
+/* Tooltip für Charts */
+const Tip = {
+  show(e, html) { const t = $('#tooltip'); t.innerHTML = html; t.style.display = 'block'; Tip.move(e); },
+  move(e) { const t = $('#tooltip'); const x = Math.min(e.clientX + 14, innerWidth - t.offsetWidth - 8); t.style.left = x + 'px'; t.style.top = (e.clientY - t.offsetHeight - 10) + 'px'; },
+  hide() { $('#tooltip').style.display = 'none'; }
+};
+document.addEventListener('mouseover', e => { const el = e.target.closest('[data-tip]'); if (el) Tip.show(e, el.getAttribute('data-tip')); });
+document.addEventListener('mousemove', e => { if (e.target.closest('[data-tip]')) Tip.move(e); });
+document.addEventListener('mouseout', e => { if (e.target.closest('[data-tip]')) Tip.hide(); });
+
+/* ======================= 2. SPEICHER =======================
+   Einstellungen + Testkonfigurationen: localStorage (klein)
+   Sessions (inkl. Keystroke-Rohdaten): IndexedDB, Fallback localStorage   */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('ta_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('ta_' + k, JSON.stringify(v)); return true; } catch (e) { console.warn('localStorage', e); return false; } }
+};
+const Settings = {
+  defaults: { theme: 'office', adminPinHash: '', orgName: '', scanlines: true, musicFile: '', musicVolume: 0.35, musicFiles: [] },
+  get() { return { ...this.defaults, ...LS.get('settings', {}) }; },
+  set(patch) { LS.set('settings', { ...this.get(), ...patch }); }
+};
+const DB = {
+  db: null, fallback: false,
+  open() {
+    return new Promise(res => {
+      try {
+        const rq = indexedDB.open('typing-assessment', 1);
+        rq.onupgradeneeded = () => { rq.result.createObjectStore('sessions', { keyPath: 'id' }); };
+        rq.onsuccess = () => { this.db = rq.result; res(); };
+        rq.onerror = () => { this.fallback = true; res(); };
+      } catch { this.fallback = true; res(); }
+    });
+  },
+  tx(mode) { return this.db.transaction('sessions', mode).objectStore('sessions'); },
+  req(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async all() { return this.fallback ? LS.get('sessions', []) : this.req(this.tx('readonly').getAll()); },
+  async get(id) { return this.fallback ? LS.get('sessions', []).find(s => s.id === id) : this.req(this.tx('readonly').get(id)); },
+  async put(s) {
+    if (this.fallback) { const a = LS.get('sessions', []).filter(x => x.id !== s.id); a.push(s); if (!LS.set('sessions', a)) throw new Error('Speicher voll'); return; }
+    return this.req(this.tx('readwrite').put(s));
+  },
+  async del(id) { if (this.fallback) return LS.set('sessions', LS.get('sessions', []).filter(x => x.id !== id)); return this.req(this.tx('readwrite').delete(id)); },
+  async clear() { if (this.fallback) return LS.set('sessions', []); return this.req(this.tx('readwrite').clear()); }
+};
+const Configs = {
+  all() { return LS.get('configs', null) ?? this.seed(); },
+  seed() { const c = TEMPLATES.map(t => normalizeConfig({ ...structuredClone(t), id: t.id })); LS.set('configs', c); return c; },
+  get(id) { return this.all().find(c => c.id === id); },
+  save(cfg) { const a = this.all(); const i = a.findIndex(c => c.id === cfg.id); cfg.updatedAt = new Date().toISOString(); if (i >= 0) a[i] = cfg; else a.push(cfg); LS.set('configs', a); },
+  del(id) { LS.set('configs', this.all().filter(c => c.id !== id)); },
+  resetDefaults() { const own = this.all().filter(c => !TEMPLATES.some(t => t.id === c.id)); LS.set('configs', [...TEMPLATES.map(t => normalizeConfig(structuredClone(t))), ...own]); }
+};
+
+/* Einfacher PIN-Hash (nur Abschreckung – keine echte Sicherheit in einer lokalen HTML-Datei) */
+function pinHash(pin) { let h = 2166136261; for (const ch of 'ta-salt:' + pin) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); }
+const Admin = {
+  locked() { return !!Settings.get().adminPinHash && sessionStorage.getItem('ta_unlocked') !== '1'; },
+  async unlock() {
+    if (!this.locked()) return true;
+    const pin = await modal({ title: 'Admin-Bereich', body: '<p>Bitte Admin-PIN eingeben.</p>', input: { type: 'password', placeholder: 'PIN' }, ok: 'Entsperren' });
+    if (pin != null && pinHash(pin) === Settings.get().adminPinHash) { sessionStorage.setItem('ta_unlocked', '1'); return true; }
+    if (pin != null) await modal({ title: 'Falsche PIN', cancel: null });
+    return false;
+  },
+  lock() { sessionStorage.removeItem('ta_unlocked'); }
+};
+
+/* Hintergrundmusik aus dem Unterordner music/ (neben index.html).
+   Einlesen: 1) Verzeichnisliste des Webservers parsen (Apache „Options +Indexes“, nginx autoindex,
+             python -m http.server …), 2) Fallback music/playlist.txt (ein Dateiname pro Zeile),
+             3) bei file:// kann der Browser keine Ordner lesen → Ordner einmalig per Dateidialog wählen.
+   Die gefundenen Dateinamen werden in Settings.musicFiles zwischengespeichert. */
+const MUSIC_DIR = 'music/';
+const Music = {
+  audio: null, file: '',
+  url(name) { return MUSIC_DIR + encodeURIComponent(name); },
+  async scan() {
+    if (location.protocol === 'file:') return { files: Settings.get().musicFiles, source: 'file' };
+    const base = new URL(MUSIC_DIR, location.href), found = new Set();
+    const add = href => { try { const u = new URL(href, base); if (u.pathname.startsWith(base.pathname) && /\.mp3$/i.test(u.pathname)) { const name = decodeURIComponent(u.pathname.slice(base.pathname.length)); if (name && !name.includes('/')) found.add(name); } } catch {} };
+    let source = 'none';
+    try {
+      const r = await fetch(base, { cache: 'no-store' });
+      if (r.ok && (r.headers.get('content-type') || '').includes('html')) {
+        const doc = new DOMParser().parseFromString(await r.text(), 'text/html');
+        doc.querySelectorAll('a[href]').forEach(a => add(a.getAttribute('href')));
+        if (found.size) source = 'listing';
+      }
+    } catch {}
+    if (!found.size) {
+      try { const r = await fetch(new URL('playlist.txt', base), { cache: 'no-store' }); if (r.ok) { (await r.text()).split(/\r?\n/).map(s => s.trim()).filter(s => s && !s.startsWith('#')).forEach(n => add(encodeURIComponent(n))); if (found.size) source = 'playlist'; } } catch {}
+    }
+    const files = [...found].sort((a, b) => a.localeCompare(b, 'de'));
+    Settings.set({ musicFiles: files });
+    return { files, source };
+  },
+  /** Dateinamen aus einem per Dialog gewählten Ordner übernehmen (für file://) */
+  fromPicked(fileList) {
+    const files = [...fileList].filter(f => /\.mp3$/i.test(f.name) && (f.webkitRelativePath || '').split('/').length <= 2).map(f => f.name).sort((a, b) => a.localeCompare(b, 'de'));
+    Settings.set({ musicFiles: files }); return files;
+  },
+  play(name = Settings.get().musicFile, volume = Settings.get().musicVolume) {
+    this.stop(true); if (!name) return;
+    const a = new Audio(this.url(name)); a.loop = true; a.volume = clamp(volume, 0, 1);
+    a.onerror = () => toast(`Musik „${name}“ konnte nicht geladen werden (Ordner music/ prüfen)`);
+    a.play().catch(() => {}); this.audio = a; this.file = name;
+  },
+  setVolume(v) { if (this.audio) this.audio.volume = clamp(v, 0, 1); },
+  stop(immediate = false) {
+    const a = this.audio; if (!a) return; this.audio = null; this.file = '';
+    if (immediate) { a.pause(); a.removeAttribute('src'); return; }
+    const v0 = a.volume, t0 = performance.now();
+    const step = () => { const f = 1 - (performance.now() - t0) / 700; if (f <= 0) { a.pause(); a.removeAttribute('src'); return; } a.volume = v0 * f; requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  },
+  playing() { return !!this.audio; },
+  current() { return this.file ? { file: this.file, volume: this.audio ? Math.round(this.audio.volume * 100) / 100 : null } : null; }
+};
+
+/* ======================= 3. DATASETS (Deutsch) ======================= */
+const DATA = {
+  words: {
+    easy: ['Haus','Baum','Tisch','Auto','Brief','Kunde','Preis','Ware','Liste','Datum','Termin','Woche','Monat','Büro','Akte','Name','Wort','Zahl','Seite','Kasse','Lager','Rolle','Kleber','Folie','Band','Paket','Plan','Team','Ziel','Frage','Antwort','Stuhl','Licht','Farbe','Bild','Konto','Tag','Jahr','Heft','Stift'],
+    medium: ['Rechnung','Lieferung','Bestellung','Angebot','Abteilung','Klebeband','Verpackung','Kalender','Tastatur','Bildschirm','Anfrage','Rückmeldung','Zahlung','Mitarbeiter','Lieferant','Etikett','Qualität','Prüfung','Auftrag','Versand','Ausgabe','Übersicht','Vorgang','Bestand','Gewährleistung','Anschrift','Telefonat','Protokoll','Freigabe','Kostenstelle','Einkauf','Vertrieb','Reklamation','Spezifikation','Muster','Größe','Maßeinheit','Gewicht'],
+    hard: ['Haftklebstoffbeschichtung','Qualitätssicherungsvereinbarung','Lieferantenbewertung','Zollanmeldung','Rechnungsprüfung','Umsatzsteuer-ID','Auftragsbestätigung','Materialstammdaten','Bestellanforderung','Gefahrstoffverordnung','Rückverfolgbarkeit','Dokumentenlenkung','Prüfmittelüberwachung','Kalibrierungsnachweis','Warenausgangskontrolle','Reklamationsbearbeitung','Lieferterminüberwachung','Zertifizierungsaudit','Verbindlichkeiten','Kostenträgerrechnung','Datenschutz-Grundverordnung','Ausschreibungsunterlagen','Konsignationslager','Fertigungsauftrag']
+  },
+  sentences: {
+    easy: ['Der Kunde ruft morgen an.','Bitte senden Sie mir das Angebot.','Die Ware ist heute angekommen.','Wir haben noch drei Rollen auf Lager.','Das Meeting beginnt um zehn Uhr.','Der Brief liegt auf dem Tisch.','Ich bin ab Montag wieder im Büro.','Die Rechnung ist bezahlt.','Bitte prüfen Sie die Lieferung.','Das Paket geht heute raus.','Vielen Dank für Ihre Nachricht.','Der Termin wurde verschoben.'],
+    medium: ['Die Lieferung erfolgt voraussichtlich in der nächsten Kalenderwoche.','Bitte bestätigen Sie den Auftrag bis spätestens Freitag, 12:00 Uhr.','Leider ist der Artikel derzeit nicht vorrätig; wir melden uns umgehend.','Anbei erhalten Sie die gewünschten Muster sowie das technische Datenblatt.','Die Reklamation wurde an die Qualitätssicherung weitergeleitet.','Für Rückfragen stehe ich Ihnen gerne telefonisch zur Verfügung.','Die Preise verstehen sich zzgl. MwSt. und frei Haus ab 250 € Warenwert.','Unser Lager ist vom 23.12. bis zum 02.01. geschlossen.','Bitte geben Sie bei Zahlungen stets die Rechnungsnummer an.','Die Maße betragen 50 mm x 33 m bei einer Stärke von 0,08 mm.'],
+    hard: ['Gemäß § 4 Abs. 2 der Qualitätssicherungsvereinbarung ist eine Erstmusterprüfung (EMPB) zwingend erforderlich.','Die Haftklebkraft auf Stahl beträgt laut Prüfbericht Nr. 2024-118 mindestens 12,5 N/25 mm (AFERA 5001).','Sofern bis zum 31.03. keine schriftliche Kündigung eingeht, verlängert sich der Rahmenvertrag automatisch um 12 Monate.','Bitte übermitteln Sie uns die Zollnummer, die EORI-Nummer sowie die vollständige Lieferanschrift inkl. Ansprechpartner.','Abweichungen > 3 % vom Sollgewicht sind unverzüglich – spätestens jedoch binnen 48 h – per E-Mail an qs@beispiel.de zu melden.','Für Bestellungen mit Sonderanfertigung (z. B. Stanzteile, Breiten < 6 mm) gilt eine Mindestabnahme von 5.000 Stück.']
+  },
+  texts: {
+    easy: [
+      'Sehr geehrte Damen und Herren, vielen Dank für Ihre Anfrage. Gerne senden wir Ihnen unser Angebot zu. Die Ware ist auf Lager und kann sofort geliefert werden. Bei Fragen rufen Sie uns bitte an. Wir freuen uns auf Ihre Bestellung.',
+      'Heute war ein ruhiger Tag im Büro. Am Morgen kamen zwei neue Lieferungen an. Wir haben die Ware geprüft und ins Lager gebracht. Am Nachmittag gab es ein kurzes Treffen mit dem Team. Danach haben wir die Post bearbeitet.',
+      'Unser Team besteht aus fünf Personen. Jeder hat eine feste Aufgabe. Einer kümmert sich um die Kunden, eine Kollegin schreibt die Rechnungen und zwei Kollegen arbeiten im Lager. Die Chefin plant die Woche und hilft, wo es nötig ist.'
+    ],
+    medium: [
+      'Die Klebetechnik spielt in vielen Branchen eine wichtige Rolle. Ob in der Automobilindustrie, im Bauwesen oder in der Elektronik: Klebebänder ersetzen zunehmend Schrauben und Nieten. Sie sind leicht, verteilen Kräfte gleichmäßig und ermöglichen saubere Oberflächen. Entscheidend für die Auswahl sind Untergrund, Temperatur und die gewünschte Haltbarkeit.',
+      'Im Rahmen der Auftragsbearbeitung prüfen wir zunächst die Verfügbarkeit der bestellten Artikel. Anschließend erhalten Sie eine Auftragsbestätigung mit dem voraussichtlichen Liefertermin. Sollte sich dieser verschieben, informieren wir Sie umgehend. Teillieferungen sind nach Absprache möglich und werden separat berechnet.',
+      'Eine gute Kommunikation mit Kunden beginnt mit aufmerksamem Zuhören. Wer die Anforderungen genau versteht, kann passende Lösungen anbieten und Missverständnisse vermeiden. Dabei hilft es, wichtige Punkte schriftlich zusammenzufassen und am Ende des Gesprächs noch einmal zu bestätigen.'
+    ],
+    hard: [
+      'Gemäß unserer Allgemeinen Geschäftsbedingungen (Stand: 01/2025) gelten folgende Zahlungsziele: 14 Tage netto oder 8 Tage abzüglich 2 % Skonto. Bei Neukunden behalten wir uns Vorkasse vor. Reklamationen sind innerhalb von 7 Werktagen nach Wareneingang schriftlich – unter Angabe der Lieferscheinnummer (z. B. LS-2025-04711) – einzureichen.',
+      'Die Prüfung der Schälfestigkeit erfolgte nach DIN EN 1939 bei 23 °C ± 2 °C und 50 % ± 5 % relativer Luftfeuchte. Nach einer Verweilzeit von 20 min ergab sich ein Mittelwert von 9,8 N/25 mm; die Standardabweichung lag bei 0,4 N/25 mm. Damit erfüllt das Muster „Typ A-115/S“ die Spezifikation.',
+      'Zur Umsetzung der neuen Datenschutzanforderungen (Art. 30 DSGVO) wird das Verarbeitungsverzeichnis bis zum 15.07. aktualisiert. Verantwortlich sind die jeweiligen Abteilungsleitungen; Rückfragen richten Sie bitte an datenschutz@beispiel.de bzw. telefonisch unter +49 (0) 711 / 123 45-67.'
+    ]
+  },
+  code: {
+    easy: ['let x = 10;','print("Hallo")','i = i + 1','return true;','x += 5;','name = "Max"','if (a > b) {','}','sum = a + b','var y = [];'],
+    medium: ['const total = items.length;','for (let i = 0; i < n; i++) {','def add(a, b): return a + b','if (user && user.id) return;','echo $row["name"];','SELECT * FROM orders;','list.push({ id: 1 });','x = [n * 2 for n in data]','while (queue.length > 0) {','import os, sys'],
+    hard: ['const map = new Map(arr.map(o => [o.id, o]));','if (!/^[A-Z]{2}\\d{2}/.test(iban)) throw new Error("IBAN");','UPDATE stock SET qty = qty - 1 WHERE sku = \'A-17\';','$data = json_decode(file_get_contents("php://input"), true);','return [...new Set(a)].filter(x => x % 2 === 0);','fetch(`/api/v1/items?id=${id}&limit=50`).then(r => r.json());','printf("%-10s|%05.2f\\n", name, price);','grep -E "^[0-9]{3}-[a-z]+" log.txt | wc -l']
+  }
+};
+/* Generatoren für Zahlen & Hashes – zufällig, damit jeder Durchlauf anders ist */
+const digits = n => Array.from({ length: n }, (_, i) => i === 0 ? 1 + rnd(9) : rnd(10)).join('');
+const GEN = {
+  numbers: {
+    easy: [() => digits(4), () => digits(5), () => digits(6), () => `${rnd(100)},${String(rnd(100)).padStart(2, '0')}`],
+    medium: [() => digits(8), () => `${1 + rnd(9)}.${String(rnd(1000)).padStart(3, '0')},${String(rnd(100)).padStart(2, '0')}`,
+      () => `${String(1 + rnd(28)).padStart(2, '0')}.${String(1 + rnd(12)).padStart(2, '0')}.20${20 + rnd(10)}`,
+      () => `0${1 + rnd(9)}${digits(2)} ${digits(6)}`, () => `ART-${digits(5)}`],
+    hard: [() => `DE${digits(2)} ${digits(4)} ${digits(4)} ${digits(4)} ${digits(4)} ${digits(2)}`, () => `+49 ${1 + rnd(9)}${digits(2)} ${digits(7)}`,
+      () => digits(12), () => `${digits(2)}.${digits(3)}.${digits(3)},${digits(2)}`, () => `${digits(4)}-${digits(4)}-${digits(4)}`]
+  },
+  hashes: {
+    easy: [() => hex(6), () => hex(8)],
+    medium: [() => hex(12), () => hex(16), () => `${hex(8)}-${hex(4)}`],
+    hard: [() => hex(32), () => uuidLike(), () => hex(40), () => b62(24)]
+  }
+};
+function hex(n) { let s = ''; for (let i = 0; i < n; i++) s += '0123456789abcdef'[rnd(16)]; return s; }
+function uuidLike() { return `${hex(8)}-${hex(4)}-4${hex(3)}-${'89ab'[rnd(4)]}${hex(3)}-${hex(12)}`; }
+function b62(n) { const c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'; let s = ''; for (let i = 0; i < n; i++) s += c[rnd(62)]; return s; }
+
+const CONTENT_TYPES = { text: 'Fließtext', words: 'Wörter', sentences: 'Sätze', numbers: 'Zahlen', hashes: 'Hashes / IDs', code: 'Code-Zeilen' };
+const DIFFICULTIES = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer', progressive: 'Progressiv (steigend)', mixed: 'Gemischt' };
+const MODES = {
+  continuous: { label: 'Abtippen (Fließtext)', short: 'Abtippen', desc: 'Vorlage links, Eingabefeld rechts. Klassischer Abschreibtest.' },
+  flash: { label: 'Flash (Einblenden/Ausblenden)', short: 'Flash', desc: 'Inhalt wird kurz gezeigt und verschwindet – Eingabe aus dem Gedächtnis, Abschicken mit Enter.' },
+  sequence: { label: 'Sequenz (Item für Item)', short: 'Sequenz', desc: 'Ein Item nach dem anderen bleibt sichtbar, Abschicken mit Enter.' },
+  dictation: { label: 'Diktat (Wortgruppen im Takt)', short: 'Diktat', desc: 'Der Text erscheint in Wortgruppen im festen Takt und muss mitgeschrieben werden.' },
+  time_attack: { label: 'Time Attack (Zeitbalken)', short: 'Time Attack', desc: 'Zeitbalken läuft ab; korrekte Eingaben füllen ihn wieder auf (Bonus × Genauigkeit).' }
+};
+
+/* ======================= 4. CONTENT ======================= */
+const Content = {
+  diffFor(cfgDiff, index, total, level) {
+    if (cfgDiff === 'progressive') {
+      if (level) return level <= 3 ? 'easy' : level <= 6 ? 'medium' : 'hard';
+      const f = total ? index / total : 0; return f < 1/3 ? 'easy' : f < 2/3 ? 'medium' : 'hard';
+    }
+    if (cfgDiff === 'mixed') return pick(['easy', 'medium', 'hard']);
+    return cfgDiff;
+  },
+  customLines(cfg) { return (cfg.content.custom || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean); },
+  /** Einzelnes Item (Wort/Satz/Zahl/Hash/Code) für item-basierte Modi */
+  item(cfg, index, total, level, used) {
+    const c = cfg.content;
+    if (c.source === 'custom') { const l = this.customLines(cfg); if (!l.length) return '—'; return c.shuffle ? pick(l) : l[index % l.length]; }
+    const d = this.diffFor(c.difficulty, index, total, level);
+    const type = c.type === 'text' ? 'sentences' : c.type;
+    if (GEN[type]) return pick(GEN[type][d])();
+    const pool = DATA[type][d];
+    for (let i = 0; i < 12; i++) { const s = pick(pool); if (!used || !used.has(s)) { used && used.add(s); return s; } }
+    return pick(pool);
+  },
+  /** Zusammenhängender Text für Abtippen & Diktat */
+  text(cfg) {
+    const c = cfg.content, target = Math.max(40, c.text_length || 400);
+    if (c.source === 'custom') return (c.custom || '').trim() || 'Bitte eigenen Text in der Testkonfiguration hinterlegen.';
+    if (c.type === 'text') {
+      const order = c.difficulty === 'progressive' ? ['easy', 'medium', 'hard'] : null;
+      let out = '', i = 0, guard = 0;
+      while (out.length < target && guard++ < 50) {
+        const d = order ? order[Math.min(2, Math.floor(i++ * 3 * 280 / target))] : this.diffFor(c.difficulty);
+        const t = pick(DATA.texts[d]); if (out.includes(t)) continue; out += (out ? ' ' : '') + t;
+      }
+      return trimTo(out, target);
+    }
+    const parts = [], used = new Set(); let len = 0, i = 0;
+    const est = Math.max(5, Math.round(target / 8));
+    while (len < target && i < 500) { const s = this.item(cfg, i, est, null, used); parts.push(s); len += s.length + 1; i++; }
+    const sep = c.type === 'code' ? '\n' : ' ';
+    return parts.join(sep);
+  }
+};
+function trimTo(text, target) {
+  if (text.length <= target * 1.15) return text;
+  const cut = text.slice(0, target); const end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('! '), cut.lastIndexOf('? '));
+  return end > target * 0.6 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(' ')) + '.';
+}
+
+/* ======================= 5. KONFIGURATION & VORLAGEN ======================= */
+const DEFAULT_CONFIG = {
+  id: '', name: 'Neuer Test', description: '', mode: 'continuous', theme: '', instructions: '',
+  content: { type: 'text', source: 'dataset', difficulty: 'medium', custom: '', items: 15, text_length: 450, shuffle: true },
+  visibility: { timer: false, wpm: false, accuracy: false, progress: true, highlight_correct: false, highlight_errors: false, show_position: false, feedback: false, score: false, streak: false, level: false, timebar: true, result_at_end: false },
+  limits: { max_duration: 0, countdown: 3, require_name: true, block_paste: true, track_focus: true, track_mouse: false, auto_finish: true },
+  flash: { display_duration: 2.5, input_after_hide: true, answer_time: 0, pause: 0.6 },
+  sequence: { answer_time: 0, pause: 0.4 },
+  dictation: { words_per_group: 3, interval: 2.2, keep_previous: true, grace: 8 },
+  time_attack: { max_time: 10, start_time: 10, bonus: 3, min_accuracy: 0, penalty: 0, progression: true, level_every: 5, max_level: 10, drain_step: 0.08, max_items: 0 }
+};
+function normalizeConfig(c) { const out = deepMerge(structuredClone(DEFAULT_CONFIG), c || {}); if (!out.id) out.id = uuid(); return out; }
+const DEFAULT_INSTR = {
+  continuous: 'Tippen Sie den Text auf der linken Seite so schnell und so genau wie möglich in das Eingabefeld rechts ab. Korrekturen sind erlaubt. Wenn Sie fertig sind, klicken Sie auf „Fertig“.',
+  flash: 'Ihnen wird jeweils kurz ein Begriff angezeigt. Sobald er verschwindet, tippen Sie ihn aus dem Gedächtnis ein und bestätigen mit Enter.',
+  sequence: 'Tippen Sie jeden angezeigten Eintrag exakt ab und bestätigen Sie mit Enter. Danach erscheint der nächste Eintrag.',
+  dictation: 'Der Text erscheint in kurzen Wortgruppen nacheinander. Schreiben Sie fortlaufend mit – auch wenn die Gruppe schon weitergewechselt ist.',
+  time_attack: 'Tippen Sie den angezeigten Eintrag ab und bestätigen Sie mit Enter. Der Zeitbalken läuft ständig ab – jede korrekte Eingabe füllt ihn wieder auf. Je genauer, desto mehr Zeit erhalten Sie zurück. Ist der Balken leer, endet der Test.'
+};
+const TEMPLATES = [
+  { id: 'tpl-standard', name: 'Standard-Abschreibtest', description: 'Geschäftstext abtippen, Timer und Fortschritt sichtbar.', mode: 'continuous',
+    content: { type: 'text', difficulty: 'medium', text_length: 500 },
+    visibility: { timer: true, progress: true, highlight_correct: true, highlight_errors: true, show_position: true, result_at_end: true }, limits: { max_duration: 300 } },
+  { id: 'tpl-blind', name: 'Blind-Assessment', description: 'Wie Standard, aber der Bewerber sieht keinerlei Metriken, Markierungen oder Ergebnisse.', mode: 'continuous',
+    content: { type: 'text', difficulty: 'medium', text_length: 500 },
+    visibility: { timer: false, wpm: false, accuracy: false, progress: false, highlight_correct: false, highlight_errors: false, result_at_end: false }, limits: { max_duration: 300 } },
+  { id: 'tpl-numbers', name: 'Zahlenerfassung (Numpad)', description: 'Zahlen, Beträge, Datumsangaben, IBAN – misst u. a. die Numpad-Nutzung.', mode: 'sequence',
+    content: { type: 'numbers', difficulty: 'progressive', items: 20 }, visibility: { progress: true } },
+  { id: 'tpl-flash', name: 'Flash Memory', description: 'Wörter werden 2,5 s eingeblendet und müssen aus dem Gedächtnis getippt werden.', mode: 'flash',
+    content: { type: 'words', difficulty: 'progressive', items: 15 }, visibility: { progress: true } },
+  { id: 'tpl-time-attack', name: 'Time Attack – Wörter', description: '10-Sekunden-Balken, +3 s × Genauigkeit pro Eingabe, steigende Schwierigkeit.', mode: 'time_attack',
+    content: { type: 'words', difficulty: 'progressive' }, visibility: { timebar: true, score: true, streak: true, level: true, feedback: true, result_at_end: true } },
+  { id: 'tpl-hash-attack', name: 'Time Attack – Hashes & IDs', description: 'Hex-Hashes, UUIDs und Keys unter Zeitdruck. Sehr anspruchsvoll.', mode: 'time_attack',
+    content: { type: 'hashes', difficulty: 'progressive' }, visibility: { timebar: true, score: true, level: true, feedback: true },
+    time_attack: { max_time: 15, start_time: 15, bonus: 5 } },
+  { id: 'tpl-dictation', name: 'Diktat – Sätze', description: 'Text erscheint in 3-Wort-Gruppen alle 2,2 s und muss mitgeschrieben werden.', mode: 'dictation',
+    content: { type: 'text', difficulty: 'easy', text_length: 350 }, visibility: { progress: true } },
+  { id: 'tpl-code', name: 'Code-Zeilen (Sonderzeichen)', description: 'Kurze Code-Zeilen mit Klammern, Operatoren und Anführungszeichen.', mode: 'sequence',
+    content: { type: 'code', difficulty: 'progressive', items: 12 }, visibility: { progress: true } }
+];
+
+/* ======================= 6. TRACKER =======================
+   Keystroke-Format (kompakt, um Speicher zu sparen):
+   { t: ms seit Teststart, e: 'd'|'u' (keydown/keyup), k: event.key, c: event.code,
+     l: event.location (0 Standard, 1 links, 2 rechts, 3 Numpad), r: 1 wenn Auto-Repeat,
+     m: Modifier-Bitmaske (1 Shift, 2 Ctrl, 4 Alt, 8 Meta, 16 CapsLock aktiv),
+     n: Textlänge vor dem Event, s: Cursorposition, i: Item-Index }                       */
+const MOD_KEYS = new Set(['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock', 'OS', 'NumLock', 'Fn']);
+class Tracker {
+  constructor(cfg) { this.cfg = cfg; this.keys = []; this.events = []; this.item = 0; this.t0 = 0; this.cleanup = []; this.mouseMoves = 0; this.clicks = 0; this.blurAt = null; }
+  start() { this.t0 = now(); this.attachWindow(); }
+  t() { return Math.round((now() - this.t0) * 10) / 10; }
+  ev(type, data = {}) { this.events.push({ t: this.t(), type, i: this.item, ...data }); }
+  on(target, type, fn, opts) { target.addEventListener(type, fn, opts); this.cleanup.push(() => target.removeEventListener(type, fn, opts)); }
+  attach(el) {
+    const rec = (e, kind) => {
+      const m = (e.shiftKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.altKey ? 4 : 0) | (e.metaKey ? 8 : 0) | (e.getModifierState && e.getModifierState('CapsLock') ? 16 : 0);
+      this.keys.push({ t: this.t(), e: kind, k: e.key, c: e.code, l: e.location, r: e.repeat ? 1 : 0, m, n: el.value.length, s: el.selectionStart ?? -1, i: this.item });
+    };
+    this.on(el, 'keydown', e => rec(e, 'd'), true);
+    this.on(el, 'keyup', e => rec(e, 'u'), true);
+    this.on(el, 'input', e => { if (e.inputType && !['insertText', 'deleteContentBackward', 'deleteContentForward', 'insertLineBreak'].includes(e.inputType)) this.ev('input_' + e.inputType, { n: el.value.length }); });
+    const block = (name) => e => { if (this.cfg.limits.block_paste) { e.preventDefault(); this.ev(name + '_blocked'); } else this.ev(name); };
+    this.on(el, 'paste', block('paste')); this.on(el, 'drop', block('drop')); this.on(el, 'cut', block('cut'));
+    this.on(el, 'contextmenu', e => { e.preventDefault(); this.ev('contextmenu'); });
+    ['autocomplete', 'autocorrect', 'autocapitalize'].forEach(a => el.setAttribute(a, 'off'));
+    el.spellcheck = false;
+  }
+  attachWindow() {
+    if (this.cfg.limits.track_focus) {
+      this.on(window, 'blur', () => { this.blurAt = this.t(); this.ev('focus_lost'); });
+      this.on(window, 'focus', () => { this.ev('focus_back', { away: this.blurAt != null ? Math.round(this.t() - this.blurAt) : null }); this.blurAt = null; });
+      this.on(document, 'visibilitychange', () => this.ev(document.hidden ? 'tab_hidden' : 'tab_visible'));
+    }
+    if (this.cfg.limits.track_mouse) {
+      let last = 0;
+      this.on(document, 'mousemove', () => { this.mouseMoves++; const t = this.t(); if (t - last > 1000) { last = t; this.ev('mouse_move'); } });
+      this.on(document, 'mousedown', () => { this.clicks++; this.ev('mouse_click'); });
+    }
+  }
+  detach() { this.cleanup.forEach(f => f()); this.cleanup = []; }
+}
+
+
+/* Visuelle Effekte je Theme (Terminal: Glitch, Arcade: Shake/Flash/Popups).
+   Effekte verraten Leistung → nur aktiv, wenn „Feedback nach jeder Eingabe“ für Bewerber sichtbar ist. */
+const FX = {
+  theme() { return document.documentElement.dataset.theme; },
+  reduced() { return matchMedia('(prefers-reduced-motion: reduce)').matches; },
+  restart(el, cls) { if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); },
+  flash(color) { const d = document.createElement('div'); d.className = 'fx-flash'; d.style.background = color; document.body.appendChild(d); setTimeout(() => d.remove(), 400); },
+  pop(text, cls = '', anchor) {
+    const r = anchor ? anchor.getBoundingClientRect() : { left: innerWidth / 2, width: 0, top: innerHeight / 2 };
+    const d = document.createElement('div'); d.className = 'fx-pop ' + cls; d.textContent = text;
+    d.style.left = (r.left + r.width / 2) + 'px'; d.style.top = Math.max(8, r.top - 56) + 'px'; // über der Bühne, damit der nächste Eintrag lesbar bleibt
+    document.body.appendChild(d); setTimeout(() => d.remove(), 1150);
+  },
+  /** Nach jeder abgeschickten Eingabe (Item-Modi) */
+  result(acc, streak, stageEl, extra, showText) {
+    const t = this.theme(); if (!showText || this.reduced()) return; // Blind-Tests: keine Leistungs-Hinweise
+    if (t === 'terminal' && acc < 80) this.restart(stageEl, 'glitch');
+    if (t !== 'arcade') return;
+    if (acc >= 100) { this.flash('rgba(0,240,255,.25)'); if (showText) this.pop(streak >= 3 ? `Combo ×${streak}` : 'Perfect!', '', stageEl); }
+    else if (acc >= 80) { if (showText) this.pop(extra ? extra.replace('· ', '') : 'Nice', 'small', stageEl); }
+    else { this.restart(stageEl, 'fx-shake'); this.flash('rgba(255,59,59,.28)'); if (showText) this.pop('Miss!', 'bad', stageEl); }
+  },
+  levelUp(level, stageEl) { if (this.theme() === 'arcade' && !this.reduced()) { this.flash('rgba(255,230,0,.3)'); this.pop(`Level ${level}!`, '', stageEl); } }
+};
+
+/* ======================= 7. TESTMODI =======================
+   Runner = Basisklasse (HUD, Zeitlimit, Speichern). Jeder Modus überschreibt mount().
+   Neuer Modus: Klasse von Runner ableiten, in RUNNERS registrieren, in MODES beschreiben. */
+class Runner {
+  constructor(cfg, candidate, root, onDone) {
+    this.cfg = cfg; this.candidate = candidate; this.root = root; this.onDone = onDone;
+    this.tracker = new Tracker(cfg); this.items = []; this.extra = {}; this.timers = []; this.finished = false; this.firstKeyT = null;
+  }
+  get vis() { return this.cfg.visibility; }
+  every(ms, fn) { const id = setInterval(fn, ms); this.timers.push(() => clearInterval(id)); }
+  after(ms, fn) { const id = setTimeout(fn, ms); this.timers.push(() => clearTimeout(id)); return id; }
+  start() {
+    this.startedAt = new Date().toISOString();
+    this.root.innerHTML = `<div class="test-shell"><div class="hud" id="hud"></div><div id="stage"></div>
+      <div class="row no-print" style="justify-content:flex-end;margin-top:28px"><button class="btn sm" id="abort" style="opacity:.6">Test abbrechen</button></div></div>`;
+    this.stage = $('#stage', this.root);
+    this.tracker.start();
+    this.mount();
+    this.buildHud();
+    this.every(200, () => { this.updateHud(); this.checkLimit(); });
+    $('#abort', this.root).onclick = async () => {
+      if (Settings.get().adminPinHash) { if (!(await Admin.unlock())) return; }
+      else if (!(await modal({ title: 'Test abbrechen?', body: '<p>Der bisherige Verlauf wird als „abgebrochen“ gespeichert.</p>', ok: 'Abbrechen & speichern', cancel: 'Weiter testen', danger: true }))) return;
+      this.finish('aborted');
+    };
+    this.beforeUnload = e => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', this.beforeUnload);
+  }
+  checkLimit() { const max = this.cfg.limits.max_duration; if (max > 0 && this.tracker.t() >= max * 1000) this.finish('timeout'); }
+  noteKey() { if (this.firstKeyT == null) this.firstKeyT = this.tracker.t(); }
+  /* ---- HUD ---- */
+  hudFields() {
+    const v = this.vis, f = [];
+    if (v.timer) f.push(['timer', this.cfg.limits.max_duration > 0 ? 'Restzeit' : 'Zeit']);
+    if (v.wpm) f.push(['wpm', 'WPM']);
+    if (v.accuracy) f.push(['acc', 'Genauigkeit']);
+    if (v.progress) f.push(['prog', 'Fortschritt']);
+    return f;
+  }
+  buildHud() {
+    const f = this.hudFields(); const hud = $('#hud', this.root);
+    hud.innerHTML = f.map(([k, l]) => `<div class="h"><div class="l">${l}</div><div class="v" data-h="${k}">–</div></div>`).join('');
+    hud.classList.toggle('hidden', !f.length); this.updateHud();
+  }
+  setHud(k, v) { const el = $(`[data-h="${k}"]`, this.root); if (el) el.textContent = v; }
+  updateHud() {
+    const t = this.tracker.t(), max = this.cfg.limits.max_duration;
+    this.setHud('timer', max > 0 ? fmtMs(Math.max(0, max * 1000 - t)).replace(' min', '') : fmtMs(t).replace(' min', ''));
+    const typed = this.liveTyped(); const mins = this.firstKeyT != null ? (t - this.firstKeyT) / 60000 : 0;
+    this.setHud('wpm', mins > 0.05 ? nf(typed / 5 / mins, 0) : '–');
+    const acc = this.liveAccuracy(); this.setHud('acc', acc == null ? '–' : nf(acc, 0) + ' %');
+    this.setHud('prog', this.progressText());
+  }
+  liveTyped() { return sum(this.items.map(i => (i.typed || '').length)); }
+  liveAccuracy() { const done = this.items.filter(i => i.submittedAt != null); return done.length ? mean(done.map(i => align(i.expected, i.typed).accuracy)) : null; }
+  progressText() { return ''; }
+  /* ---- Abschluss ---- */
+  async finish(reason = 'completed') {
+    if (this.finished) return; this.finished = true;
+    const endT = this.tracker.t();
+    this.beforeFinish?.(endT, reason);
+    this.timers.forEach(f => f()); this.tracker.detach();
+    window.removeEventListener('beforeunload', this.beforeUnload);
+    const cfg = this.cfg;
+    const session = {
+      id: uuid(), schema: SCHEMA_VERSION, appVersion: APP_VERSION,
+      configId: cfg.id, configName: cfg.name, mode: cfg.mode, contentType: cfg.content.type, config: structuredClone(cfg),
+      candidate: this.candidate, startedAt: this.startedAt, endedAt: new Date().toISOString(), durationMs: Math.round(endT), endReason: reason,
+      env: { userAgent: navigator.userAgent, platform: navigator.userAgentData?.platform || navigator.platform, language: navigator.language,
+             screen: `${screen.width}x${screen.height}@${devicePixelRatio}`, viewport: `${innerWidth}x${innerHeight}`, theme: document.documentElement.dataset.theme,
+             mouseMoves: this.tracker.mouseMoves, mouseClicks: this.tracker.clicks, music: Music.current() },
+      items: this.items, keystrokes: this.tracker.keys, events: this.tracker.events, extra: this.extra
+    };
+    session.metrics = computeMetrics(session);
+    try { await DB.put(session); } catch (e) {
+      await modal({ title: 'Speichern fehlgeschlagen', body: `<p>${esc(e.message)}</p><p>Die Session wird als Datei heruntergeladen.</p>`, cancel: null });
+      download(`session-${session.id}.json`, JSON.stringify(session));
+    }
+    this.onDone(session);
+  }
+}
+
+/* ---------- Modus: Abtippen (kontinuierlich) ---------- */
+class ContinuousRunner extends Runner {
+  mount() {
+    const text = Content.text(this.cfg); const v = this.vis;
+    this.item = { index: 0, expected: text, typed: '', shownAt: 0, firstKeyAt: null, submittedAt: null };
+    this.items.push(this.item);
+    this.hl = v.highlight_correct || v.highlight_errors || v.show_position;
+    this.stage.innerHTML = `<div class="split">
+      <div><h3>Vorlage</h3><div class="source" id="src">${this.hl ? [...text].map(ch => `<span>${esc(ch)}</span>`).join('') : esc(text)}</div></div>
+      <div style="display:flex;flex-direction:column"><h3>Ihre Eingabe</h3><textarea class="typing grow" id="inp" aria-label="Eingabe"></textarea>
+        <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn primary" id="done">Fertig</button></div></div></div>`;
+    const inp = $('#inp', this.stage); this.inp = inp;
+    this.tracker.attach(inp);
+    this.spans = this.hl ? $$('#src span', this.stage) : null;
+    inp.addEventListener('keydown', () => { this.noteKey(); if (this.item.firstKeyAt == null) this.item.firstKeyAt = this.tracker.t(); });
+    inp.addEventListener('input', () => {
+      this.item.typed = inp.value; this.paint();
+      if (this.cfg.limits.auto_finish && inp.value.length >= text.length) this.after(400, () => { if (inp.value.length >= text.length) this.finish('completed'); });
+    });
+    $('#done', this.stage).onclick = async () => {
+      if (inp.value.length < text.length * 0.9 && !(await modal({ title: 'Test beenden?', body: '<p>Sie haben den Text noch nicht vollständig abgetippt.</p>', ok: 'Beenden', cancel: 'Weiter tippen' }))) { inp.focus(); return; }
+      this.finish('completed');
+    };
+    this.paint(); inp.focus();
+  }
+  paint() {
+    if (!this.spans) return; const v = this.vis, typed = this.inp.value, exp = this.item.expected;
+    for (let i = 0; i < this.spans.length; i++) {
+      let c = '';
+      if (i < typed.length) { const ok = typed[i] === exp[i]; c = ok ? (v.highlight_correct ? 'ok' : '') : (v.highlight_errors ? 'bad' : ''); }
+      else if (i === typed.length && v.show_position) c = 'cur';
+      if (this.spans[i].className !== c) this.spans[i].className = c;
+    }
+  }
+  liveAccuracy() { const t = this.inp?.value || ''; if (!t) return null; let ok = 0; for (let i = 0; i < t.length; i++) if (t[i] === this.item.expected[i]) ok++; return ok / t.length * 100; }
+  progressText() { return nf(Math.min(100, (this.inp?.value.length || 0) / this.item.expected.length * 100), 0) + ' %'; }
+  beforeFinish(endT) { this.item.typed = this.inp.value; this.item.submittedAt = endT; }
+}
+
+/* ---------- Basis für Item-Modi (Flash, Sequenz, Time Attack) ---------- */
+class ItemRunner extends Runner {
+  total() { return this.cfg.content.items || 10; }
+  mount() {
+    this.used = new Set(); this.index = -1;
+    this.stage.innerHTML = `<div class="stage" id="st">
+      <div class="prompt" id="prompt"></div>
+      <div id="tb"></div>
+      <input class="answer" id="ans" type="text" aria-label="Eingabe">
+      <div class="hint" id="hint">Mit <kbd>Enter</kbd> abschicken</div>
+      <div class="feedback" id="fb"></div></div>`;
+    this.promptEl = $('#prompt', this.stage); this.ans = $('#ans', this.stage); this.fb = $('#fb', this.stage);
+    this.tracker.attach(this.ans);
+    this.ans.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) this.submit(false); return; }
+      this.noteKey(); const it = this.cur; if (it && it.firstKeyAt == null && !MOD_KEYS.has(e.key)) it.firstKeyAt = this.tracker.t();
+    });
+    this.ans.addEventListener('input', () => { if (this.cur && this.cur.submittedAt == null) this.cur.typed = this.ans.value; });
+    this.mountExtra?.();
+    this.next();
+  }
+  makeItem() { return Content.item(this.cfg, this.index, this.total(), this.level, this.used); }
+  next() {
+    if (this.finished) return;
+    this.index++;
+    if (this.isDone()) return this.finish('completed');
+    const expected = this.makeItem();
+    this.cur = { index: this.index, expected, typed: '', shownAt: this.tracker.t(), hiddenAt: null, firstKeyAt: null, submittedAt: null, timedOut: false };
+    this.items.push(this.cur); this.tracker.item = this.index;
+    this.tracker.ev('item_shown', { len: expected.length });
+    this.showPrompt(expected);
+    this.ans.value = ''; this.ans.disabled = false; this.ans.focus();
+    this.onItemShown?.();
+    this.updateHud();
+  }
+  isDone() { return this.index >= this.total(); }
+  showPrompt(text) {
+    const p = this.promptEl; p.textContent = text;
+    p.className = 'prompt' + (/^[0-9a-f-]{6,}$|[{}();=$<>\[\]]|\d{4}/i.test(text) || this.cfg.content.type === 'code' ? ' mono' : '') + (text.length > 34 ? ' long' : '');
+  }
+  submit(timedOut) {
+    const it = this.cur; if (!it || it.submittedAt != null || this.finished) return;
+    if (!timedOut && !this.ans.value.trim() && !this.allowEmpty) return;
+    it.typed = this.ans.value; it.submittedAt = this.tracker.t(); it.timedOut = timedOut;
+    const a = align(it.expected, it.typed); it.accuracy = Math.round(a.accuracy * 10) / 10;
+    this.tracker.ev('item_submitted', { acc: it.accuracy, timedOut });
+    this.clearItemTimers();
+    this.afterSubmit(it, a);
+  }
+  clearItemTimers() { (this.itemTimers || []).forEach(clearTimeout); this.itemTimers = []; }
+  itemAfter(ms, fn) { this.itemTimers = this.itemTimers || []; this.itemTimers.push(setTimeout(fn, ms)); }
+  afterSubmit(it) {
+    this.showFeedback(it.accuracy);
+    this.ans.disabled = true; const pause = (this.modeCfg().pause ?? 0.4) * 1000;
+    this.promptEl.textContent = '';
+    this.after(pause, () => this.next());
+  }
+  showFeedback(acc, extra = '') {
+    FX.result(acc, this.streak || 0, $('#st', this.stage), extra, this.vis.feedback);
+    if (!this.vis.feedback) return;
+    this.fb.className = 'feedback ' + (acc >= 100 ? 'good' : acc >= 80 ? 'mid' : 'bad');
+    this.fb.textContent = `${nf(acc, 0)} % korrekt ${extra}`;
+
+  }
+  liveTyped() { return sum(this.items.map(i => (i.typed || '').length)); }
+  progressText() { return `${Math.min(this.index + 1, this.total())} / ${this.total()}`; }
+  startAnswerTimer() { const s = this.modeCfg().answer_time; if (s > 0) this.itemAfter(s * 1000, () => this.submit(true)); }
+  beforeFinish(endT) {
+    const it = this.cur;
+    if (it && it.submittedAt == null) {
+      it.typed = this.ans.value;
+      // Bei Testende angezeigt, aber nicht mehr begonnen → nicht werten (sonst 0 % für ein nie bearbeitetes Item)
+      if (!it.typed) { this.items.pop(); this.extra.unattempted = { expected: it.expected, shownAt: it.shownAt }; }
+      else { it.submittedAt = endT; it.timedOut = true; it.accuracy = Math.round(align(it.expected, it.typed).accuracy * 10) / 10; }
+    }
+    this.clearItemTimers();
+  }
+}
+
+class SequenceRunner extends ItemRunner {
+  modeCfg() { return this.cfg.sequence; }
+  onItemShown() { this.startAnswerTimer(); }
+}
+
+class FlashRunner extends ItemRunner {
+  modeCfg() { return this.cfg.flash; }
+  onItemShown() {
+    const f = this.cfg.flash;
+    if (f.input_after_hide) { this.ans.disabled = true; this.ans.placeholder = ''; }
+    this.itemAfter(f.display_duration * 1000, () => {
+      this.cur.hiddenAt = this.tracker.t(); this.tracker.ev('item_hidden');
+      this.promptEl.textContent = '• • •'; this.promptEl.className = 'prompt gone';
+      this.ans.disabled = false; this.ans.focus();
+      this.startAnswerTimer();
+    });
+  }
+}
+
+class TimeAttackRunner extends ItemRunner {
+  modeCfg() { return this.cfg.time_attack; }
+  total() { return this.cfg.time_attack.max_items || Infinity; }
+  isDone() { return this.index >= this.total(); }
+  mountExtra() {
+    const ta = this.cfg.time_attack;
+    this.level = 1; this.remaining = ta.start_time; this.score = 0; this.streak = 0; this.bestStreak = 0; this.perfect = 0;
+    this.timeline = [[0, this.remaining]]; this.scoreline = [[0, 0]];
+    if (this.vis.timebar) $('#tb', this.stage).innerHTML = `<div class="timebar"><div class="track"><div class="fill" id="tbf"></div></div><div class="ascii" id="tba"></div><div class="lbl" id="tbl"></div></div>`;
+    this.last = now(); let lastLog = 0;
+    const loop = () => {
+      if (this.finished) return;
+      const n = now(), dt = (n - this.last) / 1000; this.last = n;
+      const drain = 1 + (this.level - 1) * (ta.progression ? ta.drain_step : 0);
+      this.remaining = Math.max(0, this.remaining - dt * drain);
+      const t = this.tracker.t(); if (t - lastLog >= 250) { lastLog = t; this.timeline.push([Math.round(t), Math.round(this.remaining * 100) / 100]); }
+      this.paintBar();
+      if (this.remaining <= 0) { this.finish('gameover'); return; }
+      this.raf = requestAnimationFrame(loop);
+    };
+    this.raf = requestAnimationFrame(loop);
+    this.timers.push(() => cancelAnimationFrame(this.raf));
+  }
+  paintBar() {
+    if (!this.vis.timebar) return; const ta = this.cfg.time_attack, f = this.remaining / ta.max_time;
+    const cls = f > .6 ? '' : f > .3 ? 'warn' : 'danger';
+    const fill = $('#tbf', this.stage); fill.style.width = (f * 100) + '%'; fill.classList.toggle('warn', cls === 'warn'); fill.classList.toggle('danger', cls === 'danger');
+    const W = 30, k = Math.round(f * W); const a = $('#tba', this.stage);
+    a.textContent = `[${'█'.repeat(k)}${'░'.repeat(W - k)}] ${nf(this.remaining, 1)}s`; a.className = 'ascii ' + cls;
+    $('#tbl', this.stage).textContent = `${nf(this.remaining, 1)} s`;
+  }
+  hudFields() {
+    const v = this.vis, f = [];
+    if (v.score) f.push(['score', 'Punkte']); if (v.streak) f.push(['streak', 'Serie']); if (v.level) f.push(['level', 'Level']);
+    if (v.timer) f.push(['timer', 'Zeit']); if (v.wpm) f.push(['wpm', 'WPM']); if (v.accuracy) f.push(['acc', 'Genauigkeit']); if (v.progress) f.push(['prog', 'Einträge']);
+    return f;
+  }
+  updateHud() {
+    super.updateHud();
+    this.setHud('score', nf(this.score || 0, 0)); this.setHud('streak', this.streak || 0); this.setHud('level', this.level || 1);
+    this.setHud('timer', fmtMs(this.tracker.t()).replace(' min', ''));
+  }
+  progressText() { return String(this.items.filter(i => i.submittedAt != null).length); }
+  afterSubmit(it) {
+    const ta = this.cfg.time_attack, before = this.remaining;
+    let bonus = it.accuracy >= ta.min_accuracy ? ta.bonus * it.accuracy / 100 : -ta.penalty;
+    this.remaining = clamp(this.remaining + bonus, 0, ta.max_time);
+    const applied = this.remaining - before;
+    if (it.accuracy >= 100) { this.streak++; this.perfect++; } else this.streak = 0;
+    this.bestStreak = Math.max(this.bestStreak, this.streak);
+    const pts = Math.round(it.expected.length * (it.accuracy / 100) ** 2 * 10 * (1 + this.streak * 0.1) * (1 + (this.level - 1) * 0.15));
+    this.score += pts;
+    Object.assign(it, { level: this.level, timeBefore: Math.round(before * 100) / 100, timeAfter: Math.round(this.remaining * 100) / 100, bonus: Math.round(applied * 100) / 100, points: pts, streak: this.streak });
+    this.scoreline.push([Math.round(it.submittedAt), this.score]);
+    const done = this.items.filter(i => i.submittedAt != null).length;
+    if (ta.progression) { const nl = Math.min(ta.max_level, 1 + Math.floor(done / ta.level_every)); if (nl !== this.level) { this.level = nl; this.tracker.ev('level_up', { level: nl }); if (this.vis.level) FX.levelUp(nl, $('#st', this.stage)); } }
+    this.showFeedback(it.accuracy, `· ${applied >= 0 ? '+' : ''}${nf(applied, 1)} s`);
+    if (this.vis.timebar) { const f = $('#tbf', this.stage); f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash'); }
+    this.updateHud();
+    this.next(); // sofort weiter – unter Zeitdruck keine Lücke, in der Anschläge verloren gehen
+  }
+  beforeFinish(endT, reason) {
+    super.beforeFinish(endT);
+    this.timeline.push([Math.round(endT), Math.round(this.remaining * 100) / 100]);
+    this.extra.timeAttack = { score: this.score, bestStreak: this.bestStreak, perfect: this.perfect, maxLevel: this.level,
+      survivedMs: Math.round(endT), timeline: this.timeline, scoreline: this.scoreline, gameOver: reason === 'gameover' };
+  }
+}
+
+/* ---------- Modus: Diktat ---------- */
+class DictationRunner extends Runner {
+  mount() {
+    const d = this.cfg.dictation; const text = Content.text(this.cfg);
+    const words = text.split(/\s+/).filter(Boolean); this.groups = [];
+    for (let i = 0; i < words.length; i += d.words_per_group) this.groups.push(words.slice(i, i + d.words_per_group).join(' '));
+    this.item = { index: 0, expected: words.join(' '), typed: '', shownAt: 0, firstKeyAt: null, submittedAt: null }; this.items.push(this.item);
+    this.stage.innerHTML = `<div class="stage"><div class="dictation-view" id="dv"><span class="prev" id="dvp"></span><span id="dvc"></span></div></div>
+      <textarea class="typing" id="inp" style="width:100%;margin-top:16px;min-height:200px" aria-label="Eingabe"></textarea>
+      <div class="row" style="justify-content:space-between;margin-top:12px"><span class="muted" id="dstat"></span><button class="btn primary" id="done">Fertig</button></div>`;
+    const inp = $('#inp', this.stage); this.inp = inp; this.tracker.attach(inp);
+    inp.addEventListener('keydown', () => { this.noteKey(); if (this.item.firstKeyAt == null) this.item.firstKeyAt = this.tracker.t(); });
+    inp.addEventListener('input', () => this.item.typed = inp.value);
+    $('#done', this.stage).onclick = () => this.finish('completed');
+    this.g = -1; this.showGroup(); inp.focus();
+  }
+  showGroup() {
+    if (this.finished) return; const d = this.cfg.dictation; this.g++;
+    if (this.g >= this.groups.length) {
+      $('#dvp', this.stage).textContent = d.keep_previous ? this.groups[this.groups.length - 1] : '';
+      $('#dvc', this.stage).textContent = '— Ende des Diktats —';
+      this.tracker.ev('dictation_end');
+      let left = d.grace; const st = $('#dstat', this.stage);
+      st.textContent = `Automatisches Ende in ${left} s`;
+      this.every(1000, () => { left--; st.textContent = `Automatisches Ende in ${Math.max(0, left)} s`; if (left <= 0) this.finish('completed'); });
+      return;
+    }
+    $('#dvp', this.stage).textContent = d.keep_previous && this.g > 0 ? this.groups[this.g - 1] : '';
+    $('#dvc', this.stage).textContent = this.groups[this.g];
+    this.tracker.ev('group_shown', { g: this.g, text: this.groups[this.g] });
+    this.after(d.interval * 1000, () => this.showGroup());
+  }
+  liveAccuracy() { const t = this.inp?.value || ''; if (!t) return null; return align(this.item.expected, t, true).accuracy; }
+  progressText() { return `${Math.min(this.g + 1, this.groups.length)} / ${this.groups.length}`; }
+  beforeFinish(endT) { this.item.typed = this.inp.value; this.item.submittedAt = endT; }
+}
+
+const RUNNERS = { continuous: ContinuousRunner, flash: FlashRunner, sequence: SequenceRunner, dictation: DictationRunner, time_attack: TimeAttackRunner };
+
+/* ======================= 8. AUSWERTUNG ======================= */
+/** Levenshtein-Alignment Vorgabe ↔ Eingabe.
+ *  freeTail=true: nicht erreichtes Textende zählt nicht als Fehler (Abtippen/Diktat, wenn Zeit abläuft).
+ *  Liefert ops: eq | sub | ins (zusätzlich getippt) | del (ausgelassen) | miss (nicht mehr erreicht). */
+function align(expected, typed, freeTail = false) {
+  const e = [...(expected || '')], t = [...(typed || '')];
+  let n = e.length; const m = t.length;
+  if (freeTail) n = Math.min(n, Math.ceil(m * 1.25) + 60);
+  const W = n + 1, D = new Uint16Array((m + 1) * W);
+  for (let j = 0; j <= n; j++) D[j] = j;
+  for (let i = 1; i <= m; i++) {
+    D[i * W] = i; const ti = t[i - 1];
+    for (let j = 1; j <= n; j++) {
+      const a = D[(i - 1) * W + j - 1] + (ti === e[j - 1] ? 0 : 1), b = D[(i - 1) * W + j] + 1, c = D[i * W + j - 1] + 1;
+      D[i * W + j] = a < b ? (a < c ? a : c) : (b < c ? b : c);
+    }
+  }
+  let jEnd = n;
+  if (freeTail) { let best = Infinity; for (let j = 0; j <= n; j++) { const v = D[m * W + j]; if (v <= best) { best = v; jEnd = j; } } }
+  const ops = []; let i = m, j = jEnd;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && D[i * W + j] === D[(i - 1) * W + j - 1] + (t[i - 1] === e[j - 1] ? 0 : 1)) { ops.push({ op: t[i - 1] === e[j - 1] ? 'eq' : 'sub', e: e[j - 1], t: t[i - 1] }); i--; j--; }
+    else if (i > 0 && D[i * W + j] === D[(i - 1) * W + j] + 1) { ops.push({ op: 'ins', t: t[i - 1] }); i--; }
+    else { ops.push({ op: 'del', e: e[j - 1] }); j--; }
+  }
+  ops.reverse();
+  const full = [...(expected || '')];
+  for (let k = jEnd; k < full.length; k++) ops.push({ op: freeTail ? 'miss' : 'del', e: full[k] });
+  const c = { eq: 0, sub: 0, ins: 0, del: 0, miss: 0 }; ops.forEach(o => c[o.op]++);
+  const denom = c.eq + c.sub + c.ins + c.del;
+  return { ops, ...c, errors: c.sub + c.ins + c.del, covered: jEnd, accuracy: denom ? c.eq / denom * 100 : (full.length ? 0 : 100) };
+}
+
+/** Alle Kennzahlen einer Session. Wird beim Speichern abgelegt und in der Detailansicht neu berechnet. */
+function computeMetrics(s) {
+  const continuous = s.mode === 'continuous' || s.mode === 'dictation';
+  const K = s.keystrokes || [], downs = K.filter(k => k.e === 'd');
+  const real = downs.filter(k => !k.r && !MOD_KEYS.has(k.k));
+  const printable = real.filter(k => k.k.length === 1);
+  const count = f => downs.filter(k => !k.r && f(k)).length;
+  const items = (s.items || []).map(it => {
+    const a = align(it.expected, it.typed || '', continuous);
+    const start = it.hiddenAt ?? it.shownAt ?? 0;
+    return { a, reaction: it.firstKeyAt != null ? it.firstKeyAt - start : null, typing: it.firstKeyAt != null && it.submittedAt != null ? it.submittedAt - it.firstKeyAt : null };
+  });
+  const typedChars = sum((s.items || []).map(i => [...(i.typed || '')].length));
+  const correct = sum(items.map(x => x.a.eq)), errors = sum(items.map(x => x.a.errors));
+  const expectedChars = sum((s.items || []).map(i => [...(i.expected || '')].length));
+  const covered = sum(items.map(x => x.a.covered));
+  let typingMs = sum(items.map(x => x.typing || 0));
+  if (!typingMs && real.length > 1) typingMs = real[real.length - 1].t - real[0].t;
+  const mins = typingMs / 60000;
+  // Inter-Key-Intervalle (nur echte Tasten, innerhalb desselben Items)
+  const iki = []; for (let x = 1; x < real.length; x++) if (real[x].i === real[x - 1].i) iki.push(real[x].t - real[x - 1].t);
+  const ikiCore = iki.filter(v => v <= 2000);
+  // Haltedauer (keydown → keyup je physischer Taste)
+  const open = new Map(), dwell = [];
+  for (const k of K) { if (k.e === 'd' && !k.r && !open.has(k.c)) open.set(k.c, k.t); else if (k.e === 'u' && open.has(k.c)) { dwell.push(k.t - open.get(k.c)); open.delete(k.c); } }
+  const digitsTyped = printable.filter(k => /^[0-9]$/.test(k.k));
+  const numpadDigits = digitsTyped.filter(k => k.l === 3);
+  const ev = s.events || [], evc = type => ev.filter(e => e.type === type).length;
+  const awayMs = sum(ev.filter(e => e.type === 'focus_back' && e.away).map(e => e.away));
+  const firstKey = real.length ? real[0].t : null;
+  const firstShown = (s.items || [])[0]?.hiddenAt ?? (s.items || [])[0]?.shownAt ?? 0;
+  const reactions = items.map(x => x.reaction).filter(v => v != null);
+  const m = {
+    grossWpm: mins > 0 ? typedChars / 5 / mins : 0,
+    netWpm: mins > 0 ? correct / 5 / mins : 0,
+    cpm: mins > 0 ? correct / mins : 0,
+    accuracy: correct + errors ? correct / (correct + errors) * 100 : 0,
+    completeness: expectedChars ? covered / expectedChars * 100 : 0,
+    typedChars, correctChars: correct, errors, expectedChars,
+    subs: sum(items.map(x => x.a.sub)), insertions: sum(items.map(x => x.a.ins)), omissions: sum(items.map(x => x.a.del)),
+    typingMs: Math.round(typingMs),
+    keystrokes: real.length, printableKeys: printable.length,
+    backspace: count(k => k.k === 'Backspace'), del: count(k => k.k === 'Delete'),
+    ctrlBackspace: count(k => k.k === 'Backspace' && (k.m & 2)),
+    shift: count(k => k.k === 'Shift'), capsLock: count(k => k.k === 'CapsLock'),
+    arrows: count(k => k.k.startsWith('Arrow') || k.k === 'Home' || k.k === 'End'),
+    enter: count(k => k.k === 'Enter'), repeats: downs.filter(k => k.r).length,
+    kspc: typedChars ? real.length / typedChars : 0,
+    correctionRate: printable.length ? (count(k => k.k === 'Backspace' || k.k === 'Delete')) / printable.length * 100 : 0,
+    ikiMean: mean(ikiCore), ikiMedian: median(ikiCore), ikiSd: stdev(ikiCore), ikiP90: quantile(ikiCore, .9),
+    longestPause: iki.length ? Math.max(...iki) : 0, pausesOver2s: iki.filter(v => v > 2000).length,
+    dwellMean: mean(dwell), dwellMedian: median(dwell),
+    timeToFirstKey: firstKey != null ? Math.max(0, firstKey - firstShown) : null,
+    reactionMean: reactions.length ? mean(reactions) : null,
+    digits: digitsTyped.length, numpadDigits: numpadDigits.length, numpadShare: digitsTyped.length ? numpadDigits.length / digitsTyped.length * 100 : null,
+    focusLost: evc('focus_lost'), focusAwayMs: awayMs, tabHidden: evc('tab_hidden'),
+    pasteAttempts: evc('paste_blocked') + evc('paste') + evc('drop_blocked') + evc('drop'),
+    autoInputs: ev.filter(e => e.type.startsWith('input_')).length,
+    items: (s.items || []).length, itemsPerfect: items.filter(x => x.a.accuracy >= 100).length,
+    timeouts: (s.items || []).filter(i => i.timedOut).length
+  };
+  if (s.extra?.timeAttack) { const ta = s.extra.timeAttack; Object.assign(m, { score: ta.score, bestStreak: ta.bestStreak, maxLevel: ta.maxLevel, survivedMs: ta.survivedMs }); }
+  for (const k of Object.keys(m)) if (typeof m[k] === 'number' && !Number.isInteger(m[k])) m[k] = Math.round(m[k] * 100) / 100;
+  return m;
+}
+
+/** Zusatzauswertungen nur für die Detailansicht (nicht gespeichert) */
+function deepAnalysis(s) {
+  const continuous = s.mode === 'continuous' || s.mode === 'dictation';
+  const K = s.keystrokes || [], real = K.filter(k => k.e === 'd' && !k.r && !MOD_KEYS.has(k.k));
+  const dur = Math.max(1, s.durationMs), bin = [1000, 2000, 5000, 10000, 30000].find(b => dur / b <= 40) || 60000;
+  const bins = Array.from({ length: Math.ceil(dur / bin) }, (_, i) => ({ t: i * bin, n: 0 }));
+  real.filter(k => k.k.length === 1).forEach(k => { const b = bins[Math.min(bins.length - 1, Math.floor(k.t / bin))]; b.n++; });
+  const speed = bins.map(b => [b.t / 1000, b.n / 5 / (bin / 60000)]);
+  const iki = []; for (let x = 1; x < real.length; x++) if (real[x].i === real[x - 1].i) iki.push(real[x].t - real[x - 1].t);
+  const edges = [0, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, Infinity];
+  const hist = edges.slice(0, -1).map((a, i) => ({ label: edges[i + 1] === Infinity ? `>${a}` : `${a}–${edges[i + 1]}`, value: iki.filter(v => v >= a && v < edges[i + 1]).length }));
+  const perCode = {};
+  for (let x = 0; x < real.length; x++) {
+    const k = real[x]; const p = perCode[k.c] || (perCode[k.c] = { n: 0, lat: [] }); p.n++;
+    if (x > 0 && real[x - 1].i === k.i) { const d = k.t - real[x - 1].t; if (d <= 2000) p.lat.push(d); }
+  }
+  K.filter(k => k.e === 'd' && !k.r && MOD_KEYS.has(k.k)).forEach(k => { const p = perCode[k.c] || (perCode[k.c] = { n: 0, lat: [] }); p.n++; });
+  const errChars = {};
+  const aligned = (s.items || []).map(it => {
+    const a = align(it.expected, it.typed || '', continuous);
+    a.ops.forEach(o => { if (o.op === 'sub' || o.op === 'del') { const key = o.e === ' ' ? '␣' : o.e; errChars[key] = (errChars[key] || 0) + 1; } });
+    return a;
+  });
+  const topErr = Object.entries(errChars).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  return { speed, bin, hist, perCode, topErr, aligned };
+}
+
+/* ======================= 9. CHARTS (SVG, theme-fähig über CSS-Variablen) ======================= */
+function niceMax(v) { if (v <= 0) return 1; const p = 10 ** Math.floor(Math.log10(v)); const f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+function axisTicks(max, n = 4) { return Array.from({ length: n + 1 }, (_, i) => max / n * i); }
+const svgOpen = (w, h, label) => `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">`;
+/** Linienchart: series = [{ name, points:[[x,y]], cls:'l1'|'l2' }] */
+function lineChart({ series, xFmt = v => v, yFmt = v => nf(v, 0), yMax, label = '', xLabel = '', height = 220, area = true }) {
+  const W = 520, H = height, L = 46, R = 12, T = 12, B = 30;
+  const xs = series.flatMap(s => s.points.map(p => p[0])), ys = series.flatMap(s => s.points.map(p => p[1]));
+  if (!xs.length) return '<p class="muted">Keine Daten.</p>';
+  const xMin = Math.min(...xs), xMax = Math.max(...xs, xMin + 1), ym = yMax ?? niceMax(Math.max(...ys, 0) * 1.05);
+  const X = x => L + (x - xMin) / (xMax - xMin) * (W - L - R), Y = y => T + (1 - y / ym) * (H - T - B);
+  let o = svgOpen(W, H, label) + '<g class="grid">';
+  axisTicks(ym).forEach(v => o += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${yFmt(v)}</text>`);
+  o += '</g>';
+  const xd = xMax - xMin < 10 ? 1 : 0; const xf = v => xFmt(v, xd);
+  for (let i = 0; i <= 4; i++) { const x = xMin + (xMax - xMin) * i / 4; o += `<text x="${X(x)}" y="${H - 10}" text-anchor="middle">${xf(x)}</text>`; }
+  if (xLabel) o += `<text x="${W - R}" y="${H - 10}" text-anchor="end" style="font-size:10px">${esc(xLabel)}</text>`;
+  o += `<line class="axis" x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+  series.forEach((s, si) => {
+    const d = s.points.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+    if (area && si === 0 && s.points.length > 1) o += `<path class="area1" d="${d}L${X(s.points.at(-1)[0])},${Y(0)}L${X(s.points[0][0])},${Y(0)}Z"/>`;
+    o += `<path class="${s.cls || 'l1'}" d="${d}"/>`;
+  });
+  // Hover-Ebene: unsichtbare Spalten je Punkt der ersten Serie
+  const P = series[0].points;
+  P.forEach((p, i) => {
+    const x0 = i ? (X(P[i - 1][0]) + X(p[0])) / 2 : L, x1 = i < P.length - 1 ? (X(p[0]) + X(P[i + 1][0])) / 2 : W - R;
+    const tip = series.map(s => { const q = s.points.find(q => q[0] === p[0]); return q ? `${esc(s.name)}: <b>${yFmt(q[1])}</b>` : ''; }).filter(Boolean).join('<br>');
+    o += `<rect class="hit" x="${x0}" y="${T}" width="${Math.max(1, x1 - x0)}" height="${H - T - B}" data-tip="${esc(xf(p[0]) + (xLabel ? ' ' + xLabel : '') + '<br>' + tip)}"/>`;
+  });
+  return o + '</svg>' + (series.length > 1 ? `<div class="chart-legend">${series.map(s => `<span><i class="${s.cls === 'l2' ? 's2' : ''}"></i>${esc(s.name)}</span>`).join('')}</div>` : '');
+}
+/** Säulenchart: bars = [{ label, value, tip }] */
+function barChart({ bars, yFmt = v => nf(v, 0), label = '', height = 220, yMax, labelEvery }) {
+  if (!bars.length) return '<p class="muted">Keine Daten.</p>';
+  const W = 520, H = height, L = 46, R = 8, T = 12, B = 34;
+  const ym = yMax ?? niceMax(Math.max(...bars.map(b => b.value), 0) * 1.05);
+  const Y = y => T + (1 - y / ym) * (H - T - B), step = (W - L - R) / bars.length, bw = Math.max(2, Math.min(42, step - 2));
+  const every = labelEvery || Math.ceil(bars.length / 14);
+  let o = svgOpen(W, H, label) + '<g class="grid">';
+  axisTicks(ym).forEach(v => o += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${yFmt(v)}</text>`);
+  o += '</g>';
+  bars.forEach((b, i) => {
+    const x = L + i * step + (step - bw) / 2, y = Y(Math.max(0, b.value)), h = Y(0) - y, r = Math.min(4, bw / 2, h);
+    if (h > 0) o += `<path class="${b.cls || 's1'} mark" d="M${x},${Y(0)}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${Y(0)}Z"/>`;
+    o += `<rect class="hit" x="${L + i * step}" y="${T}" width="${step}" height="${H - T - B}" data-tip="${esc(b.tip || `${b.label}: <b>${yFmt(b.value)}</b>`)}"/>`;
+    if (i % every === 0) o += `<text x="${x + bw / 2}" y="${H - 14}" text-anchor="middle">${esc(b.label)}</text>`;
+  });
+  return o + `<line class="axis" x1="${L}" x2="${W - R}" y1="${Y(0)}" y2="${Y(0)}"/></svg>`;
+}
+/** Streudiagramm: points = [{ x, y, tip, href }] */
+function scatterChart({ points, xLabel, yLabel, xFmt = v => nf(v, 0), yFmt = v => nf(v, 0), height = 260, yMin = 0, yMax = 100 }) {
+  if (!points.length) return '<p class="muted">Noch keine Daten.</p>';
+  const W = 520, H = height, L = 46, R = 12, T = 24, B = 36;
+  const xm = niceMax(Math.max(...points.map(p => p.x), 1) * 1.08);
+  const X = x => L + x / xm * (W - L - R), Y = y => T + (1 - (y - yMin) / (yMax - yMin)) * (H - T - B);
+  let o = svgOpen(W, H, 'Streudiagramm') + '<g class="grid">';
+  axisTicks(yMax - yMin, (yMax - yMin) % 10 === 0 && (yMax - yMin) <= 60 ? (yMax - yMin) / 10 : 4).forEach(v => o += `<line x1="${L}" x2="${W - R}" y1="${Y(v + yMin)}" y2="${Y(v + yMin)}"/><text x="${L - 6}" y="${Y(v + yMin) + 4}" text-anchor="end">${yFmt(v + yMin)}</text>`);
+  axisTicks(xm, 5).forEach(v => o += `<text x="${X(v)}" y="${H - 18}" text-anchor="middle">${xFmt(v)}</text>`);
+  o += `</g><text x="${W - R}" y="${H - 3}" text-anchor="end">${esc(xLabel)}</text><text x="${L - 40}" y="${T - 12}">${esc(yLabel)}</text>`;
+  points.forEach(p => o += `<a href="${p.href || '#'}"><circle class="s1 mark" cx="${X(p.x)}" cy="${Y(clamp(p.y, yMin, yMax))}" r="5" stroke="var(--surface)" stroke-width="2" data-tip="${esc(p.tip)}"/></a>`);
+  return o + '</svg>';
+}
+/** Tastatur-Heatmap (deutsches QWERTZ-Layout + Ziffernblock) */
+const KB_ROWS = [
+  [['Backquote', '^'], ['Digit1', '1'], ['Digit2', '2'], ['Digit3', '3'], ['Digit4', '4'], ['Digit5', '5'], ['Digit6', '6'], ['Digit7', '7'], ['Digit8', '8'], ['Digit9', '9'], ['Digit0', '0'], ['Minus', 'ß'], ['Equal', '´'], ['Backspace', '⌫', 2]],
+  [['Tab', '⇥', 1.5], ['KeyQ', 'Q'], ['KeyW', 'W'], ['KeyE', 'E'], ['KeyR', 'R'], ['KeyT', 'T'], ['KeyY', 'Z'], ['KeyU', 'U'], ['KeyI', 'I'], ['KeyO', 'O'], ['KeyP', 'P'], ['BracketLeft', 'Ü'], ['BracketRight', '+'], ['Enter', '⏎', 1.5]],
+  [['CapsLock', '⇪', 1.8], ['KeyA', 'A'], ['KeyS', 'S'], ['KeyD', 'D'], ['KeyF', 'F'], ['KeyG', 'G'], ['KeyH', 'H'], ['KeyJ', 'J'], ['KeyK', 'K'], ['KeyL', 'L'], ['Semicolon', 'Ö'], ['Quote', 'Ä'], ['Backslash', '#'], ['Enter', '', 1.2]],
+  [['ShiftLeft', '⇧', 1.3], ['IntlBackslash', '<'], ['KeyZ', 'Y'], ['KeyX', 'X'], ['KeyC', 'C'], ['KeyV', 'V'], ['KeyB', 'B'], ['KeyN', 'N'], ['KeyM', 'M'], ['Comma', ','], ['Period', '.'], ['Slash', '-'], ['ShiftRight', '⇧', 2.7]],
+  [['ControlLeft', 'Strg', 1.5], ['MetaLeft', '⊞', 1.2], ['AltLeft', 'Alt', 1.2], ['Space', 'Leertaste', 6.5], ['AltRight', 'AltGr', 1.2], ['ArrowLeft', '←'], ['ArrowDown', '↓'], ['ArrowRight', '→'], ['ControlRight', 'Strg', 1.2]]
+];
+const NP_ROWS = [
+  [['NumLock', 'Num'], ['NumpadDivide', '/'], ['NumpadMultiply', '*'], ['NumpadSubtract', '-']],
+  [['Numpad7', '7'], ['Numpad8', '8'], ['Numpad9', '9'], ['NumpadAdd', '+']],
+  [['Numpad4', '4'], ['Numpad5', '5'], ['Numpad6', '6'], ['Delete', 'Entf']],
+  [['Numpad1', '1'], ['Numpad2', '2'], ['Numpad3', '3'], ['NumpadEnter', '⏎']],
+  [['Numpad0', '0', 2], ['NumpadDecimal', ','], ['', '', 1]]
+];
+function keyboardHeatmap(perCode, metric = 'count') {
+  const val = c => { const p = perCode[c]; if (!p) return null; return metric === 'count' ? p.n : (p.lat.length >= 2 ? mean(p.lat) : null); };
+  const all = Object.keys(perCode).map(val).filter(v => v != null); const max = Math.max(1, ...all), min = metric === 'count' ? 0 : Math.min(...all, max);
+  const key = ([c, label, w = 1]) => {
+    if (!c) return `<div class="k" style="flex-grow:${w};visibility:hidden"></div>`;
+    const v = val(c); const f = v == null ? 0 : (v - min) / Math.max(1, max - min);
+    const pct = Math.round(15 + f * 85), dark = f > .55;
+    const bg = v == null ? 'background:var(--surface-2);opacity:.6' : `background:color-mix(in srgb, var(--heat-1) ${pct}%, var(--heat-0));color:${dark ? 'var(--accent-text)' : 'var(--text)'}`;
+    const tip = v == null ? `${label || c}: –` : `${label || c} (${c})<br>${metric === 'count' ? `<b>${v}</b> Anschläge` : `Ø <b>${nf(v, 0)} ms</b> Latenz · ${perCode[c].lat.length} Messungen`}`;
+    return `<div class="k" style="flex-grow:${w};${bg}" data-tip="${esc(tip)}"><b>${esc(label)}</b>${v != null && label ? `<span>${metric === 'count' ? v : nf(v, 0)}</span>` : ''}</div>`;
+  };
+  return `<div class="row" style="align-items:flex-start;gap:16px;flex-wrap:nowrap;overflow-x:auto">
+    <div class="kb" style="flex:4;min-width:520px">${KB_ROWS.map(r => `<div class="kr">${r.map(key).join('')}</div>`).join('')}</div>
+    <div class="kb" style="flex:1;min-width:150px">${NP_ROWS.map(r => `<div class="kr">${r.map(key).join('')}</div>`).join('')}</div></div>`;
+}
+/** Diff-Darstellung einer Alignment-Op-Liste */
+function renderDiff(ops) {
+  return ops.map(o => {
+    const ch = x => x === '\n' ? '↵\n' : esc(x);
+    if (o.op === 'eq') return `<span class="eq">${ch(o.t)}</span>`;
+    if (o.op === 'sub') return `<span class="sub" data-tip="${esc(`Erwartet „${o.e}“, getippt „${o.t}“`)}">${ch(o.t)}</span>`;
+    if (o.op === 'ins') return `<span class="ins" data-tip="Zusätzlich getippt">${ch(o.t)}</span>`;
+    if (o.op === 'del') return `<span class="del" data-tip="Ausgelassen">${ch(o.e)}</span>`;
+    return `<span class="miss">${ch(o.e)}</span>`;
+  }).join('');
+}
+
+/* ======================= 10. VIEWS ======================= */
+const app = () => $('#app');
+const modeBadge = m => `<span class="badge accent">${esc(MODES[m]?.short || m)}</span>`;
+const END_REASONS = { completed: ['abgeschlossen', 'ok'], timeout: ['Zeitlimit', 'warn'], gameover: ['Zeit abgelaufen', 'warn'], aborted: ['abgebrochen', 'err'] };
+const reasonBadge = r => { const [l, c] = END_REASONS[r] || [r, '']; return `<span class="badge ${c}">${esc(l)}</span>`; };
+function flags(m) {
+  const f = [];
+  if (m.focusLost) f.push(`<span class="badge warn" data-tip="Fenster/Tab verlassen">Fokus ×${m.focusLost}</span>`);
+  if (m.pasteAttempts) f.push(`<span class="badge err" data-tip="Einfüge-/Drop-Versuche">Einfügen ×${m.pasteAttempts}</span>`);
+  if (m.autoInputs) f.push(`<span class="badge warn" data-tip="Autokorrektur o. ä. erkannt">Auto ×${m.autoInputs}</span>`);
+  return f.join(' ');
+}
+const metricCard = (label, value, sub = '') => `<div class="metric"><div class="label">${label}</div><div class="value">${value}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
+
+/* ---------- Start / Dashboard ---------- */
+async function viewHome() {
+  const cfgs = Configs.all(), sessions = (await DB.all()).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  const org = Settings.get().orgName;
+  app().innerHTML = `
+    <div class="row between" style="margin-bottom:20px"><div><h1>${org ? esc(org) + ' · ' : ''}Typing Assessment</h1>
+      <p class="muted">Tests auswählen und starten. Während des Tests ist die Navigation ausgeblendet (Kiosk-Ansicht).</p></div>
+      <a class="btn primary" href="#/tests/new">+ Neuer Test</a></div>
+    <div class="grid cols-3">${cfgs.map(c => `
+      <div class="card tile"><div class="meta">${modeBadge(c.mode)}<span class="badge">${esc(CONTENT_TYPES[c.content.type])}</span>${c.content.source === 'custom' ? '<span class="badge">eigener Inhalt</span>' : ''}</div>
+        <h3>${esc(c.name)}</h3><p>${esc(c.description || MODES[c.mode].desc)}</p>
+        <div class="row"><a class="btn primary" href="#/run/${c.id}">Starten</a><a class="btn sm" href="#/tests/edit/${c.id}">Bearbeiten</a></div></div>`).join('')}
+    </div>
+    <h2 style="margin-top:32px">Letzte Ergebnisse</h2>
+    ${sessions.length ? `<div class="table-wrap"><table><thead><tr><th>Datum</th><th>Kandidat</th><th>Test</th><th class="num">Netto-WPM</th><th class="num">Genauigkeit</th><th>Status</th></tr></thead><tbody>
+      ${sessions.slice(0, 6).map(s => `<tr class="clickable" onclick="location.hash='#/session/${s.id}'"><td>${fmtDate(s.startedAt)}</td><td>${esc(s.candidate?.name || '–')}</td><td>${esc(s.configName)}</td><td class="num">${nf(s.metrics.netWpm, 1)}</td><td class="num">${nf(s.metrics.accuracy, 1)} %</td><td>${reasonBadge(s.endReason)}</td></tr>`).join('')}
+      </tbody></table></div><p style="margin-top:10px"><a href="#/results">Alle Ergebnisse →</a></p>` : '<p class="muted">Noch keine Sessions gespeichert.</p>'}`;
+}
+
+/* ---------- Testliste ---------- */
+function viewTests() {
+  const cfgs = Configs.all();
+  app().innerHTML = `<div class="row between" style="margin-bottom:16px"><h1>Tests</h1><div class="row">
+      <button class="btn" id="imp-cfg">Importieren</button><button class="btn" id="exp-cfg">Alle exportieren</button><a class="btn primary" href="#/tests/new">+ Neuer Test</a></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Name</th><th>Modus</th><th>Inhalt</th><th>Sichtbar für Bewerber</th><th></th></tr></thead><tbody>
+    ${cfgs.map(c => {
+      const v = c.visibility, vis = [v.timer && 'Zeit', v.wpm && 'WPM', v.accuracy && 'Genauigkeit', v.progress && 'Fortschritt', (v.highlight_correct || v.highlight_errors) && 'Markierung', c.mode === 'time_attack' && v.timebar && 'Zeitbalken', v.score && 'Punkte', v.feedback && 'Feedback', v.result_at_end && 'Ergebnis'].filter(Boolean);
+      return `<tr><td><b>${esc(c.name)}</b><br><small>${esc(c.description)}</small></td><td>${modeBadge(c.mode)}</td>
+        <td>${esc(CONTENT_TYPES[c.content.type])}<br><small>${c.content.source === 'custom' ? 'eigener Inhalt' : esc(DIFFICULTIES[c.content.difficulty])}</small></td>
+        <td><small>${vis.length ? vis.join(', ') : '<i>nichts (blind)</i>'}</small></td>
+        <td style="white-space:nowrap"><a class="btn sm primary" href="#/run/${c.id}">Starten</a> <a class="btn sm" href="#/tests/edit/${c.id}">Bearbeiten</a>
+          <button class="btn sm" data-dup="${c.id}">Duplizieren</button> <button class="btn sm" data-link="${c.id}" data-tip="Direktlink für den Prüfungs-PC kopieren">Link</button>
+          <button class="btn sm danger" data-del="${c.id}">Löschen</button></td></tr>`; }).join('')}
+    </tbody></table></div>
+    <input type="file" id="cfg-file" accept=".json,application/json" class="hidden">`;
+  $$('[data-dup]').forEach(b => b.onclick = () => { const c = structuredClone(Configs.get(b.dataset.dup)); c.id = uuid(); c.name += ' (Kopie)'; Configs.save(c); viewTests(); });
+  $$('[data-del]').forEach(b => b.onclick = async () => { if (await modal({ title: 'Test löschen?', body: '<p>Bereits gespeicherte Ergebnisse bleiben erhalten.</p>', ok: 'Löschen', danger: true })) { Configs.del(b.dataset.del); viewTests(); } });
+  $$('[data-link]').forEach(b => b.onclick = async () => { const url = location.href.split('#')[0] + '#/run/' + b.dataset.link; try { await navigator.clipboard.writeText(url); toast('Link kopiert'); } catch { await modal({ title: 'Direktlink', body: `<p><code style="word-break:break-all">${esc(url)}</code></p>`, cancel: null }); } });
+  $('#exp-cfg').onclick = () => download('typing-tests.json', JSON.stringify({ type: 'typing-assessment-configs', version: SCHEMA_VERSION, configs: Configs.all() }, null, 2));
+  $('#imp-cfg').onclick = () => $('#cfg-file').click();
+  $('#cfg-file').onchange = async e => {
+    try { const d = JSON.parse(await e.target.files[0].text()); const list = d.configs || (Array.isArray(d) ? d : [d]); list.forEach(c => Configs.save(normalizeConfig(c))); toast(`${list.length} Test(s) importiert`); viewTests(); }
+    catch (err) { modal({ title: 'Import fehlgeschlagen', body: esc(err.message), cancel: null }); }
+  };
+}
+
+/* ---------- Test-Editor ----------
+   Felder werden über name="pfad.zum.wert" automatisch gelesen/geschrieben.
+   data-modes="a b" blendet Felder nur für diese Modi ein.                     */
+const getPath = (o, p) => p.split('.').reduce((x, k) => x?.[k], o);
+const setPath = (o, p, v) => { const ks = p.split('.'); let x = o; ks.slice(0, -1).forEach(k => x = x[k] ??= {}); x[ks.at(-1)] = v; };
+const chk = (name, label, hint = '', modes = '') => `<label class="check" ${modes ? `data-modes="${modes}"` : ''}><input type="checkbox" name="${name}"><span>${label}${hint ? `<br><small class="muted">${hint}</small>` : ''}</span></label>`;
+const num = (name, label, hint = '', attrs = 'min="0" step="1"', modes = '') => `<label class="field" ${modes ? `data-modes="${modes}"` : ''}><span>${label}</span><input type="number" name="${name}" ${attrs}>${hint ? `<small class="muted">${hint}</small>` : ''}</label>`;
+function viewEditor(id) {
+  const isNew = !id; const cfg = isNew ? normalizeConfig({ name: 'Neuer Test' }) : Configs.get(id);
+  if (!cfg) { app().innerHTML = '<p>Test nicht gefunden.</p>'; return; }
+  app().innerHTML = `<form id="ed" class="stack" autocomplete="off">
+    <div class="row between"><h1>${isNew ? 'Neuer Test' : 'Test bearbeiten'}</h1><div class="row">
+      <a class="btn" href="#/tests">Abbrechen</a><button type="button" class="btn" id="try">Speichern & ausprobieren</button><button class="btn primary">Speichern</button></div></div>
+    <div class="card"><h2>Allgemein</h2><div class="grid cols-2">
+      <label class="field"><span>Name</span><input type="text" name="name" required></label>
+      <label class="field"><span>Darstellung während des Tests</span><select name="theme"><option value="">Globale Einstellung</option><option value="office">Office</option><option value="bootstrap">Bootstrap</option><option value="terminal">Terminal</option><option value="arcade">Arcade (80er)</option></select></label></div>
+      <label class="field"><span>Beschreibung (intern)</span><input type="text" name="description"></label>
+      <div class="field"><span>Modus</span><div class="grid cols-3">${Object.entries(MODES).map(([k, m]) => `<label class="check card flat" style="margin:0;padding:12px"><input type="radio" name="mode" value="${k}"><span><b>${m.label}</b><br><small class="muted">${m.desc}</small></span></label>`).join('')}</div></div>
+      <label class="field"><span>Anleitung für Bewerber</span><textarea name="instructions" rows="3" id="instr"></textarea><small class="muted">Leer lassen für den Standardtext des Modus.</small></label></div>
+
+    <div class="card"><h2>Inhalt</h2><div class="grid cols-3">
+      <label class="field"><span>Inhaltstyp</span><select name="content.type">${Object.entries(CONTENT_TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+      <label class="field"><span>Quelle</span><select name="content.source"><option value="dataset">Integriertes Dataset</option><option value="custom">Eigener Inhalt</option></select></label>
+      <label class="field" data-src="dataset"><span>Schwierigkeit</span><select name="content.difficulty">${Object.entries(DIFFICULTIES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+      ${num('content.items', 'Anzahl Einträge', '', 'min="1" max="500" step="1"', 'flash sequence')}
+      ${num('content.text_length', 'Textlänge (Zeichen, ca.)', '', 'min="40" max="5000" step="10"', 'continuous dictation')}
+      </div>
+      <div data-src="custom"><label class="field"><span>Eigener Inhalt</span><textarea name="content.custom" rows="6" placeholder="Abtippen/Diktat: der komplette Text.&#10;Item-Modi: ein Eintrag pro Zeile."></textarea></label>
+        ${chk('content.shuffle', 'Einträge zufällig ziehen', 'Sonst in der angegebenen Reihenfolge.', 'flash sequence time_attack')}</div>
+      <div class="row"><button type="button" class="btn sm" id="sample">Beispielinhalt erzeugen</button></div>
+      <pre id="sample-out" class="diff hidden" style="margin-top:10px;max-height:220px;overflow:auto"></pre></div>
+
+    <div class="card"><h2>Sichtbar für Bewerber</h2><p class="muted">Alles, was hier aus ist, wird trotzdem vollständig erfasst – der Bewerber sieht es nur nicht.</p>
+      <div class="checks">
+        ${chk('visibility.timer', 'Zeit / Restzeit')}${chk('visibility.wpm', 'Live-WPM')}${chk('visibility.accuracy', 'Live-Genauigkeit')}${chk('visibility.progress', 'Fortschritt')}
+        ${chk('visibility.highlight_correct', 'Richtige Zeichen grün', '', 'continuous')}${chk('visibility.highlight_errors', 'Fehler rot markieren', '', 'continuous')}${chk('visibility.show_position', 'Aktuelle Position markieren', '', 'continuous')}
+        ${chk('visibility.feedback', 'Feedback nach jeder Eingabe', 'z. B. „92 % korrekt · +2,8 s“', 'flash sequence time_attack')}
+        ${chk('visibility.timebar', 'Zeitbalken', '', 'time_attack')}${chk('visibility.score', 'Punkte', '', 'time_attack')}${chk('visibility.streak', 'Serie (100 % in Folge)', '', 'time_attack')}${chk('visibility.level', 'Level', '', 'time_attack')}
+        ${chk('visibility.result_at_end', 'Ergebnis am Ende anzeigen', 'Sonst nur „Vielen Dank“.')}
+      </div></div>
+
+    <fieldset class="card" data-modes="flash"><legend>Flash</legend><div class="nums">
+      ${num('flash.display_duration', 'Einblenddauer (s)', '', 'min="0.2" max="30" step="0.1"')}${num('flash.answer_time', 'Antwortzeit (s)', '0 = unbegrenzt', 'min="0" max="120" step="0.5"')}${num('flash.pause', 'Pause zwischen Einträgen (s)', '', 'min="0" max="10" step="0.1"')}</div>
+      ${chk('flash.input_after_hide', 'Eingabe erst nach dem Ausblenden möglich')}</fieldset>
+    <fieldset class="card" data-modes="sequence"><legend>Sequenz</legend><div class="nums">
+      ${num('sequence.answer_time', 'Zeitlimit je Eintrag (s)', '0 = unbegrenzt', 'min="0" max="300" step="0.5"')}${num('sequence.pause', 'Pause zwischen Einträgen (s)', '', 'min="0" max="10" step="0.1"')}</div></fieldset>
+    <fieldset class="card" data-modes="dictation"><legend>Diktat</legend><div class="nums">
+      ${num('dictation.words_per_group', 'Wörter pro Gruppe', '', 'min="1" max="20" step="1"')}${num('dictation.interval', 'Anzeigedauer je Gruppe (s)', '', 'min="0.3" max="30" step="0.1"')}${num('dictation.grace', 'Nachlaufzeit nach Ende (s)', '', 'min="0" max="120" step="1"')}</div>
+      ${chk('dictation.keep_previous', 'Vorherige Gruppe klein weiter anzeigen')}</fieldset>
+    <fieldset class="card" data-modes="time_attack"><legend>Time Attack</legend>
+      <p class="muted">Bonus pro Eingabe = <b>Z × Genauigkeit</b>, maximal bis <b>S</b>. Unterhalb der Mindestgenauigkeit wird stattdessen die Strafe abgezogen.</p>
+      <div class="nums">
+      ${num('time_attack.max_time', 'Maximale Zeit S (s)', 'Volle Balkenlänge', 'min="1" max="120" step="0.5"')}${num('time_attack.start_time', 'Startzeit (s)', '', 'min="1" max="120" step="0.5"')}
+      ${num('time_attack.bonus', 'Bonus Z bei 100 % (s)', '', 'min="0" max="60" step="0.1"')}${num('time_attack.min_accuracy', 'Mindestgenauigkeit für Bonus (%)', '0 = immer anteiliger Bonus', 'min="0" max="100" step="1"')}
+      ${num('time_attack.penalty', 'Strafe unter Mindestgenauigkeit (s)', '', 'min="0" max="60" step="0.1"')}${num('time_attack.max_items', 'Max. Einträge', '0 = bis die Zeit abläuft', 'min="0" max="1000" step="1"')}</div>
+      ${chk('time_attack.progression', 'Steigende Schwierigkeit (Level)', 'Inhalte werden schwerer und der Balken läuft schneller ab.')}
+      <div class="nums">${num('time_attack.level_every', 'Level-Aufstieg alle … Einträge', '', 'min="1" max="100" step="1"')}${num('time_attack.max_level', 'Max. Level', '', 'min="1" max="50" step="1"')}
+      ${num('time_attack.drain_step', 'Ablauf-Beschleunigung je Level', '0,08 = +8 % pro Level', 'min="0" max="1" step="0.01"')}</div></fieldset>
+
+    <div class="card"><h2>Ablauf & Erfassung</h2><div class="nums">
+      ${num('limits.max_duration', 'Maximale Testdauer (s)', '0 = unbegrenzt', 'min="0" max="7200" step="10"')}${num('limits.countdown', 'Countdown vor Start (s)', '', 'min="0" max="10" step="1"')}</div>
+      <div class="checks">${chk('limits.require_name', 'Name des Bewerbers ist Pflicht')}${chk('limits.block_paste', 'Einfügen/Drag & Drop blockieren', 'Versuche werden protokolliert.')}
+        ${chk('limits.track_focus', 'Fokusverlust erfassen', 'Fenster- oder Tabwechsel.')}${chk('limits.track_mouse', 'Mausaktivität erfassen')}
+        ${chk('limits.auto_finish', 'Automatisch beenden, wenn Text vollständig', '', 'continuous')}</div></div>
+  </form>`;
+  const f = $('#ed');
+  $$('[name]', f).forEach(el => { const v = getPath(cfg, el.name); if (el.type === 'checkbox') el.checked = !!v; else if (el.type === 'radio') el.checked = el.value === v; else el.value = v ?? ''; });
+  const read = () => {
+    const c = structuredClone(cfg);
+    $$('[name]', f).forEach(el => { if (el.type === 'radio') { if (el.checked) setPath(c, el.name, el.value); } else setPath(c, el.name, el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) || 0 : el.value); });
+    c.time_attack.max_time = Math.max(c.time_attack.max_time, 1); c.time_attack.start_time = Math.min(c.time_attack.start_time, c.time_attack.max_time);
+    return c;
+  };
+  const sync = () => {
+    const c = read();
+    $$('[data-modes]', f).forEach(el => el.classList.toggle('hidden', !el.dataset.modes.split(' ').includes(c.mode)));
+    $$('[data-src]', f).forEach(el => el.classList.toggle('hidden', el.dataset.src !== c.content.source));
+    $('#instr').placeholder = DEFAULT_INSTR[c.mode];
+  };
+  f.addEventListener('change', sync); sync();
+  $('#sample').onclick = () => {
+    const c = read(), out = $('#sample-out'); out.classList.remove('hidden');
+    out.textContent = (c.mode === 'continuous' || c.mode === 'dictation') ? Content.text(c) : Array.from({ length: 8 }, (_, i) => Content.item(c, i, 8, c.mode === 'time_attack' ? 1 + i : null)).join('\n');
+  };
+  const save = () => { if (!f.reportValidity()) return null; const c = read(); Configs.save(c); toast('Gespeichert'); return c; };
+  f.onsubmit = e => { e.preventDefault(); if (save()) location.hash = '#/tests'; };
+  $('#try').onclick = () => { const c = save(); if (c) location.hash = '#/run/' + c.id; };
+}
+
+/* ---------- Testdurchführung (Kiosk) ---------- */
+let activeRunner = null;
+function viewRun(id) {
+  const cfg = Configs.get(id);
+  if (!cfg) { app().innerHTML = '<div class="card center-card"><h2>Test nicht gefunden</h2><p>Dieser Link ist ungültig oder der Test wurde gelöscht.</p></div>'; return; }
+  document.body.classList.add('kiosk');
+  if (cfg.theme) applyTheme(cfg.theme, false);
+  const org = Settings.get().orgName;
+  app().innerHTML = `<div class="card center-card"><form id="cand" class="stack">
+    ${org ? `<p class="muted" style="margin:0">${esc(org)}</p>` : ''}<h1>${esc(cfg.name)}</h1>
+    <div class="notice">${esc(cfg.instructions || DEFAULT_INSTR[cfg.mode])}</div>
+    <div class="grid cols-2"><label class="field"><span>Name${cfg.limits.require_name ? ' *' : ''}</span><input type="text" name="name" ${cfg.limits.require_name ? 'required' : ''} autocomplete="off"></label>
+    <label class="field"><span>Kennung / Referenz (optional)</span><input type="text" name="ref" autocomplete="off"></label></div>
+    <p class="muted" style="font-size:.85rem">Hinweis: Für die Auswertung werden Ihre Tastatureingaben einschließlich der Zeitpunkte aufgezeichnet. ${cfg.limits.block_paste ? 'Einfügen aus der Zwischenablage ist deaktiviert.' : ''}</p>
+    <div class="row between"><a href="#/" class="muted" style="font-size:.85rem">Zurück</a><button class="btn primary lg">Test starten</button></div></form></div>`;
+  $('[name=name]').focus();
+  $('#cand').onsubmit = e => {
+    e.preventDefault(); const fd = new FormData(e.target);
+    const candidate = { name: fd.get('name').trim(), ref: fd.get('ref').trim() };
+    countdown(cfg.limits.countdown, () => {
+      Music.play(); // startet mit der Übung; der Klick auf „Test starten“ hat Ton bereits freigegeben
+      const R = RUNNERS[cfg.mode];
+      activeRunner = new R(cfg, candidate, app(), s => { activeRunner = null; Music.stop(); viewThanks(s); });
+      activeRunner.start();
+    });
+  };
+}
+function countdown(sec, done) {
+  if (!sec) return done();
+  let n = sec; app().innerHTML = `<div class="countdown" id="cd">${n}</div><p style="text-align:center" class="muted">Gleich geht es los …</p>`;
+  const id = setInterval(() => { n--; if (n <= 0) { clearInterval(id); done(); } else $('#cd').textContent = n; }, 1000);
+}
+function viewThanks(s) {
+  const m = s.metrics, show = s.config.visibility.result_at_end, ta = s.extra?.timeAttack;
+  app().innerHTML = `<div class="card center-card stack" style="text-align:center">
+    <h1>Vielen Dank${s.candidate?.name ? ', ' + esc(s.candidate.name.split(' ')[0]) : ''}!</h1>
+    <p>${s.endReason === 'gameover' ? 'Die Zeit ist abgelaufen. ' : s.endReason === 'timeout' ? 'Die Testzeit ist abgelaufen. ' : ''}Ihr Ergebnis wurde gespeichert.</p>
+    ${show ? `<div class="grid cards" style="text-align:left">${ta ? metricCard('Punkte', nf(ta.score, 0)) + metricCard('Level', ta.maxLevel) : ''}
+      ${metricCard('WPM', nf(m.netWpm, 0))}${metricCard('Genauigkeit', nf(m.accuracy, 1) + ' %')}${metricCard('Dauer', fmtMs(s.durationMs))}</div>` : ''}
+    <div class="row" style="justify-content:center"><a class="btn primary" href="#/run/${s.configId}" id="again">Nächster Durchlauf</a><a class="btn" href="#/session/${s.id}">Auswertung (Admin)</a></div></div>`;
+  $('#again').onclick = e => { e.preventDefault(); viewRun(s.configId); };
+}
+
+/* ---------- Ergebnisübersicht ---------- */
+const resultsState = { q: '', test: '', mode: '', sort: 'startedAt', dir: -1 };
+async function viewResults() {
+  const all = await DB.all(), st = resultsState;
+  const tests = [...new Map(all.map(s => [s.configId, s.configName])).entries()];
+  const list = all.filter(s => (!st.q || `${s.candidate?.name} ${s.candidate?.ref}`.toLowerCase().includes(st.q.toLowerCase())) && (!st.test || s.configId === st.test) && (!st.mode || s.mode === st.mode));
+  const val = (s, k) => k === 'name' ? (s.candidate?.name || '').toLowerCase() : k === 'startedAt' ? s.startedAt : k === 'configName' ? s.configName : k === 'durationMs' ? s.durationMs : s.metrics[k] ?? -1;
+  list.sort((a, b) => { const x = val(a, st.sort), y = val(b, st.sort); return (x > y ? 1 : x < y ? -1 : 0) * st.dir; });
+  const done = list.filter(s => s.endReason !== 'aborted');
+  const th = (k, l, cls = '') => `<th class="sortable ${cls}" data-sort="${k}">${l}${st.sort === k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}</th>`;
+  app().innerHTML = `<div class="row between" style="margin-bottom:16px"><h1>Ergebnisse</h1><div class="row no-print">
+      <button class="btn" id="imp">JSON importieren</button><button class="btn" id="csv">CSV-Export</button><button class="btn" id="json">JSON-Export (komplett)</button></div></div>
+    <div class="row no-print" style="margin-bottom:16px">
+      <input type="search" id="q" placeholder="Name oder Referenz suchen …" value="${esc(st.q)}" style="max-width:280px">
+      <select id="ft" style="max-width:260px"><option value="">Alle Tests</option>${tests.map(([id, n]) => `<option value="${id}" ${st.test === id ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+      <select id="fm" style="max-width:220px"><option value="">Alle Modi</option>${Object.entries(MODES).map(([k, m]) => `<option value="${k}" ${st.mode === k ? 'selected' : ''}>${m.short}</option>`).join('')}</select>
+      <span class="muted">${list.length} von ${all.length} Sessions</span></div>
+    <div class="grid cards" style="margin-bottom:16px">
+      ${metricCard('Sessions', done.length, list.length - done.length ? `${list.length - done.length} abgebrochen` : '')}
+      ${metricCard('Ø Netto-WPM', nf(mean(done.map(s => s.metrics.netWpm)), 1))}${metricCard('Ø Genauigkeit', nf(mean(done.map(s => s.metrics.accuracy)), 1) + ' %')}
+      ${metricCard('Beste Netto-WPM', done.length ? nf(Math.max(...done.map(s => s.metrics.netWpm)), 1) : '–')}</div>
+    ${done.length > 1 ? `<div class="card" style="margin-bottom:16px"><h3>Tempo vs. Genauigkeit</h3><p class="muted" style="font-size:.85rem">Jeder Punkt eine Session – rechts oben ist schnell und genau. Klick öffnet die Details.</p><div style="max-width:820px">${scatterChart({ points: done.map(s => ({ x: s.metrics.netWpm, y: s.metrics.accuracy, href: '#/session/' + s.id, tip: `<b>${esc(s.candidate?.name || '–')}</b><br>${esc(s.configName)}<br>${nf(s.metrics.netWpm, 1)} WPM · ${nf(s.metrics.accuracy, 1)} %` })), xLabel: 'Netto-WPM →', yLabel: 'Genauigkeit %', yMin: Math.max(0, Math.floor(Math.min(...done.map(s => s.metrics.accuracy)) / 10) * 10 - 10) })}</div></div>` : ''}
+    ${list.length ? `<div class="table-wrap"><table><thead><tr>${th('startedAt', 'Datum')}${th('name', 'Kandidat')}${th('configName', 'Test')}<th>Modus</th>${th('netWpm', 'Netto-WPM', 'num')}${th('accuracy', 'Genauigkeit', 'num')}${th('kspc', 'KSPC', 'num')}${th('durationMs', 'Dauer', 'num')}${th('score', 'Punkte', 'num')}<th>Status</th><th>Auffälligkeiten</th></tr></thead><tbody>
+      ${list.map(s => `<tr class="clickable" data-id="${s.id}"><td>${fmtDate(s.startedAt)}</td><td><b>${esc(s.candidate?.name || '–')}</b>${s.candidate?.ref ? `<br><small>${esc(s.candidate.ref)}</small>` : ''}</td><td>${esc(s.configName)}</td><td>${modeBadge(s.mode)}</td>
+        <td class="num">${nf(s.metrics.netWpm, 1)}</td><td class="num">${nf(s.metrics.accuracy, 1)} %</td><td class="num">${nf(s.metrics.kspc, 2)}</td><td class="num">${fmtMs(s.durationMs)}</td><td class="num">${s.metrics.score != null ? nf(s.metrics.score, 0) : '–'}</td>
+        <td>${reasonBadge(s.endReason)}</td><td>${flags(s.metrics)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Keine Sessions gefunden.</p>'}
+    <input type="file" id="file" accept=".json,application/json" class="hidden" multiple>`;
+  $('#q').oninput = e => { st.q = e.target.value; clearTimeout(viewResults.t); viewResults.t = setTimeout(async () => { await viewResults(); const q = $('#q'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }, 250); };
+  $('#ft').onchange = e => { st.test = e.target.value; viewResults(); };
+  $('#fm').onchange = e => { st.mode = e.target.value; viewResults(); };
+  $$('th[data-sort]').forEach(h => h.onclick = () => { const k = h.dataset.sort; st.dir = st.sort === k ? -st.dir : -1; st.sort = k; viewResults(); });
+  $$('tr[data-id]').forEach(r => r.onclick = () => location.hash = '#/session/' + r.dataset.id);
+  $('#csv').onclick = () => exportCsv(list);
+  $('#json').onclick = () => download(`typing-sessions-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ type: 'typing-assessment-sessions', version: SCHEMA_VERSION, exportedAt: new Date().toISOString(), sessions: list }));
+  $('#imp').onclick = () => $('#file').click();
+  $('#file').onchange = async e => {
+    let n = 0, skipped = 0; const have = new Set(all.map(s => s.id));
+    try {
+      for (const file of e.target.files) {
+        const d = JSON.parse(await file.text()); const arr = d.sessions || (Array.isArray(d) ? d : [d]);
+        for (const s of arr) { if (!s.id || !s.keystrokes) { skipped++; continue; } if (have.has(s.id)) { skipped++; continue; } s.metrics = computeMetrics(s); await DB.put(s); n++; }
+      }
+      await modal({ title: 'Import abgeschlossen', body: `<p>${n} Session(s) importiert${skipped ? `, ${skipped} übersprungen (doppelt/ungültig)` : ''}.</p>`, cancel: null });
+    } catch (err) { await modal({ title: 'Import fehlgeschlagen', body: esc(err.message), cancel: null }); }
+    viewResults();
+  };
+}
+function exportCsv(list) {
+  const cols = [['Datum', s => s.startedAt], ['Name', s => s.candidate?.name], ['Referenz', s => s.candidate?.ref], ['Test', s => s.configName], ['Modus', s => s.mode], ['Inhalt', s => s.contentType], ['Status', s => s.endReason], ['Dauer_s', s => s.durationMs / 1000]];
+  const mk = ['netWpm', 'grossWpm', 'cpm', 'accuracy', 'completeness', 'typedChars', 'correctChars', 'errors', 'subs', 'insertions', 'omissions', 'keystrokes', 'backspace', 'del', 'kspc', 'correctionRate', 'ikiMean', 'ikiMedian', 'ikiSd', 'longestPause', 'pausesOver2s', 'dwellMean', 'timeToFirstKey', 'reactionMean', 'numpadShare', 'shift', 'capsLock', 'focusLost', 'focusAwayMs', 'pasteAttempts', 'items', 'itemsPerfect', 'timeouts', 'score', 'bestStreak', 'maxLevel'];
+  const cell = v => { if (v == null) return ''; if (typeof v === 'number') return String(v).replace('.', ','); const s = String(v); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const rows = [[...cols.map(c => c[0]), ...mk].join(';'), ...list.map(s => [...cols.map(c => cell(c[1](s))), ...mk.map(k => cell(s.metrics[k]))].join(';'))];
+  download(`typing-ergebnisse-${new Date().toISOString().slice(0, 10)}.csv`, '﻿' + rows.join('\r\n'), 'text/csv');
+}
+
+/* ---------- Session-Detail ---------- */
+async function viewSession(id) {
+  const s = await DB.get(id);
+  if (!s) { app().innerHTML = '<p>Session nicht gefunden. <a href="#/results">Zur Übersicht</a></p>'; return; }
+  const m = computeMetrics(s), A = deepAnalysis(s), ta = s.extra?.timeAttack, itemMode = !(s.mode === 'continuous' || s.mode === 'dictation');
+  const ms = v => v == null ? '–' : nf(v, 0) + ' ms';
+  app().innerHTML = `
+  <div class="row between" style="margin-bottom:6px"><div><h1>${esc(s.candidate?.name || 'Unbenannt')}${s.candidate?.ref ? ` <small class="muted">(${esc(s.candidate.ref)})</small>` : ''}</h1>
+    <div class="row">${modeBadge(s.mode)}<span class="badge">${esc(CONTENT_TYPES[s.contentType] || s.contentType)}</span>${reasonBadge(s.endReason)} ${flags(m)}<span class="muted">${esc(s.configName)} · ${fmtDate(s.startedAt)}</span></div></div>
+    <div class="row no-print"><a class="btn" href="#/results">← Übersicht</a><button class="btn" onclick="print()">Drucken / PDF</button><button class="btn" id="dl">JSON</button><button class="btn" id="dlk">Keystrokes CSV</button><button class="btn danger" id="del">Löschen</button></div></div>
+  <h2 style="margin-top:20px">Kennzahlen</h2>
+  <div class="grid cards">
+    ${ta ? metricCard('Punkte', nf(ta.score, 0), `${ta.gameOver ? 'Zeit abgelaufen' : reasonBadge(s.endReason)}`) + metricCard('Max. Level', ta.maxLevel) + metricCard('Beste Serie', ta.bestStreak, '100 % in Folge') + metricCard('Überlebt', fmtMs(ta.survivedMs)) : ''}
+    ${metricCard('Netto-WPM', nf(m.netWpm, 1), 'korrekte Zeichen / 5 / min')}${metricCard('Brutto-WPM', nf(m.grossWpm, 1), 'alle Zeichen')}
+    ${metricCard('Genauigkeit', nf(m.accuracy, 1) + ' %', `${m.errors} Fehler (${m.subs} falsch, ${m.insertions} zu viel, ${m.omissions} fehlend)`)}
+    ${itemMode ? metricCard('Einträge', `${m.itemsPerfect} / ${m.items}`, `fehlerfrei${m.timeouts ? ` · ${m.timeouts} Zeitüberschreitung` : ''}`) : metricCard('Vollständigkeit', nf(m.completeness, 0) + ' %', `${m.typedChars} von ${m.expectedChars} Zeichen`)}
+    ${metricCard('Dauer', fmtMs(s.durationMs), 'Tippzeit ' + fmtMs(m.typingMs))}
+    ${metricCard('Anschläge', m.keystrokes, `KSPC ${nf(m.kspc, 2)} (ideal 1,0)`)}${metricCard('Korrekturen', m.backspace + m.del, `${nf(m.correctionRate, 1)} % der Zeichen · Strg+⌫ ${m.ctrlBackspace}`)}
+    ${metricCard('Ø Anschlagabstand', ms(m.ikiMean), `Median ${ms(m.ikiMedian)} · σ ${ms(m.ikiSd)}`)}${metricCard('Längste Pause', fmtSec(m.longestPause), `${m.pausesOver2s} Pausen > 2 s`)}
+    ${metricCard('Haltedauer', ms(m.dwellMean), 'Taste gedrückt (Ø)')}
+    ${itemMode ? metricCard('Ø Reaktionszeit', ms(m.reactionMean), 'Anzeige → 1. Taste') : metricCard('Zeit bis 1. Taste', m.timeToFirstKey == null ? '–' : fmtSec(m.timeToFirstKey))}
+    ${m.digits ? metricCard('Numpad-Anteil', nf(m.numpadShare, 0) + ' %', `${m.numpadDigits} von ${m.digits} Ziffern`) : ''}
+    ${metricCard('Umschalt / Feststell', `${m.shift} / ${m.capsLock}`)}
+    ${metricCard('Fokusverlust', m.focusLost, m.focusAwayMs ? `${fmtSec(m.focusAwayMs)} außerhalb` : 'kein Verlassen')}
+  </div>
+  <div class="grid cols-2" style="margin-top:20px">
+    <div class="card"><h3>Tempo-Verlauf</h3><p class="muted" style="font-size:.85rem">WPM je ${A.bin / 1000}-s-Fenster (alle Zeichen)</p>${lineChart({ series: [{ name: 'WPM', points: A.speed }], xFmt: (v, d) => nf(v, d) + ' s', label: 'Tempo-Verlauf' })}</div>
+    <div class="card"><h3>Anschlagabstände</h3><p class="muted" style="font-size:.85rem">Verteilung der Zeit zwischen zwei Tasten (ms) – schmal & links = flüssig</p>${barChart({ bars: A.hist.map(h => ({ label: h.label, value: h.value, tip: `${h.label} ms: <b>${h.value}</b>` })), labelEvery: 2, label: 'Histogramm' })}</div>
+    ${ta ? `<div class="card"><h3>Zeitbalken-Verlauf</h3><p class="muted" style="font-size:.85rem">Restzeit in Sekunden (S = ${s.config.time_attack.max_time} s)</p>${lineChart({ series: [{ name: 'Restzeit', points: ta.timeline.map(p => [p[0] / 1000, p[1]]) }], xFmt: (v, d) => nf(v, d) + ' s', yFmt: v => nf(v, 0) + ' s', yMax: s.config.time_attack.max_time, label: 'Zeitbalken' })}</div>
+      <div class="card"><h3>Punkte-Verlauf</h3><p class="muted" style="font-size:.85rem">Kumulierte Punkte</p>${lineChart({ series: [{ name: 'Punkte', points: ta.scoreline.map(p => [p[0] / 1000, p[1]]) }], xFmt: (v, d) => nf(v, d) + ' s', label: 'Punkte' })}</div>` : ''}
+    ${itemMode && s.items.length ? `<div class="card"><h3>Genauigkeit je Eintrag</h3>${barChart({ bars: s.items.map((it, i) => ({ label: String(i + 1), value: A.aligned[i].accuracy, tip: `#${i + 1} „${esc(it.expected)}“<br><b>${nf(A.aligned[i].accuracy, 0)} %</b>` })), yMax: 100, yFmt: v => nf(v, 0) + ' %', label: 'Genauigkeit je Eintrag' })}</div>
+      <div class="card"><h3>Zeit je Eintrag</h3><p class="muted" style="font-size:.85rem">Reaktionszeit + Tippzeit in Sekunden</p>${barChart({ bars: s.items.map((it, i) => { const r = it.firstKeyAt != null ? it.firstKeyAt - (it.hiddenAt ?? it.shownAt) : 0, ty = it.firstKeyAt != null ? it.submittedAt - it.firstKeyAt : 0; return { label: String(i + 1), value: (r + ty) / 1000, tip: `#${i + 1}: Reaktion <b>${fmtSec(r, 2)}</b>, Tippen <b>${fmtSec(ty, 2)}</b>` }; }), yFmt: v => nf(v, 1), label: 'Zeit je Eintrag' })}</div>` : ''}
+  </div>
+  <div class="card" style="margin-top:20px"><div class="row between"><h3 style="margin:0">Tastatur</h3><div class="row no-print"><button class="btn sm" data-hm="count">Häufigkeit</button><button class="btn sm" data-hm="lat">Ø Latenz</button></div></div>
+    <p class="muted" style="font-size:.85rem" id="hm-note">Anzahl Anschläge je physischer Taste (deutsches Layout). Numpad-Ziffern erscheinen rechts.</p><div id="hm">${keyboardHeatmap(A.perCode, 'count')}</div></div>
+  <div class="grid cols-2" style="margin-top:20px">
+    <div class="card"><h3>Häufigste Fehlerzeichen</h3>${A.topErr.length ? `<table><thead><tr><th>Erwartetes Zeichen</th><th class="num">Fehler</th></tr></thead><tbody>${A.topErr.map(([c, n]) => `<tr><td><code>${esc(c)}</code></td><td class="num">${n}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Keine Fehler.</p>'}</div>
+    <div class="card"><h3>Umgebung & Protokoll</h3><table><tbody>
+      <tr><td>Browser</td><td><small>${esc(s.env?.userAgent)}</small></td></tr><tr><td>Bildschirm</td><td>${esc(s.env?.screen)} · Fenster ${esc(s.env?.viewport)}</td></tr>
+      <tr><td>Sprache</td><td>${esc(s.env?.language)}</td></tr><tr><td>Darstellung</td><td>${esc(s.env?.theme)}</td></tr>
+      <tr><td>Hintergrundmusik</td><td>${s.env?.music ? `${esc(s.env.music.file)} <small class="muted">(Lautstärke ${nf((s.env.music.volume ?? 0) * 100, 0)} %)</small>` : 'keine'}</td></tr>
+      ${s.config.limits.track_mouse ? `<tr><td>Maus</td><td>${s.env.mouseMoves} Bewegungen, ${s.env.mouseClicks} Klicks</td></tr>` : ''}
+      <tr><td>Ereignisse</td><td>${Object.entries((s.events || []).reduce((a, e) => (a[e.type] = (a[e.type] || 0) + 1, a), {})).map(([k, v]) => `<span class="badge">${esc(k)} ×${v}</span>`).join(' ') || '–'}</td></tr></tbody></table></div>
+  </div>
+  <div class="card" style="margin-top:20px"><h3>${itemMode ? 'Einträge im Detail' : 'Textvergleich'}</h3>
+    <div class="legend-inline"><span class="diff" style="padding:0 6px"><span class="eq">richtig</span></span><span class="diff" style="padding:0 6px"><span class="sub">falsch</span></span><span class="diff" style="padding:0 6px"><span class="ins">zu viel</span></span><span class="diff" style="padding:0 6px"><span class="del">ausgelassen</span></span>${itemMode ? '' : '<span class="diff" style="padding:0 6px"><span class="miss">nicht erreicht</span></span>'}</div>
+    ${itemMode ? `<div class="table-wrap"><table><thead><tr><th class="num">#</th><th>Vorgabe</th><th>Eingabe</th><th class="num">Genauigkeit</th><th class="num">Reaktion</th><th class="num">Tippzeit</th>${ta ? '<th class="num">Level</th><th class="num">Zeit vorher → nachher</th><th class="num">Punkte</th>' : ''}</tr></thead><tbody>
+      ${s.items.map((it, i) => `<tr><td class="num">${i + 1}</td><td><code>${esc(it.expected)}</code></td><td><span class="diff" style="border:0;padding:0;background:none">${renderDiff(A.aligned[i].ops) || '<i class="muted">leer</i>'}</span>${it.timedOut ? ' <span class="badge warn">Zeit</span>' : ''}</td>
+        <td class="num">${nf(A.aligned[i].accuracy, 0)} %</td><td class="num">${it.firstKeyAt != null ? fmtSec(it.firstKeyAt - (it.hiddenAt ?? it.shownAt), 2) : '–'}</td><td class="num">${it.firstKeyAt != null && it.submittedAt != null ? fmtSec(it.submittedAt - it.firstKeyAt, 2) : '–'}</td>
+        ${ta ? `<td class="num">${it.level ?? '–'}</td><td class="num">${it.timeBefore != null ? `${nf(it.timeBefore, 1)} → ${nf(it.timeAfter, 1)} s <small>(${it.bonus >= 0 ? '+' : ''}${nf(it.bonus, 1)})</small>` : '–'}</td><td class="num">${it.points ?? '–'}</td>` : ''}</tr>`).join('')}</tbody></table></div>`
+      : `<div class="diff">${renderDiff(A.aligned[0]?.ops || [])}</div>`}
+  </div>
+  <details class="card" style="margin-top:20px"><summary><b>Keystroke-Protokoll</b> (${s.keystrokes.length} Ereignisse)</summary><div id="kl" style="margin-top:12px"></div></details>`;
+  $$('[data-hm]').forEach(b => b.onclick = () => { $('#hm').innerHTML = keyboardHeatmap(A.perCode, b.dataset.hm); $('#hm-note').textContent = b.dataset.hm === 'count' ? 'Anzahl Anschläge je physischer Taste (deutsches Layout). Numpad-Ziffern erscheinen rechts.' : 'Durchschnittliche Zeit vom vorherigen Anschlag bis zu dieser Taste – dunkler = langsamer.'; });
+  let shown = 300; const renderLog = () => {
+    const rows = s.keystrokes.slice(0, shown); const LOC = ['', 'links', 'rechts', 'Numpad'];
+    const mods = m => [m & 1 && '⇧', m & 2 && 'Strg', m & 4 && 'Alt', m & 8 && 'Meta', m & 16 && '⇪'].filter(Boolean).join(' ');
+    $('#kl').innerHTML = `<div class="table-wrap" style="max-height:480px;overflow:auto"><table><thead><tr><th class="num">t (ms)</th><th class="num">Δ</th><th>Event</th><th>Taste</th><th>Code</th><th>Position</th><th>Modifier</th><th class="num">Textlänge</th><th class="num">Item</th></tr></thead><tbody>
+      ${rows.map((k, i) => { const prev = rows.slice(0, i).reverse().find(x => x.e === 'd'); return `<tr><td class="num">${nf(k.t, 1)}</td><td class="num">${k.e === 'd' && prev ? nf(k.t - prev.t, 0) : ''}</td><td>${k.e === 'd' ? '↓ down' : '↑ up'}${k.r ? ' (repeat)' : ''}</td><td><code>${esc(k.k === ' ' ? '␣' : k.k)}</code></td><td><small>${esc(k.c)}</small></td><td>${LOC[k.l] || ''}</td><td>${mods(k.m)}</td><td class="num">${k.n}</td><td class="num">${k.i + 1}</td></tr>`; }).join('')}
+      </tbody></table></div>${shown < s.keystrokes.length ? `<button class="btn sm" id="more" style="margin-top:10px">Weitere ${Math.min(1000, s.keystrokes.length - shown)} anzeigen</button>` : ''}`;
+    const mb = $('#more'); if (mb) mb.onclick = () => { shown += 1000; renderLog(); };
+  };
+  $('details').addEventListener('toggle', e => { if (e.target.open && !$('#kl').innerHTML) renderLog(); });
+  $('#dl').onclick = () => download(`session-${(s.candidate?.name || 'x').replace(/\W+/g, '_')}-${s.startedAt.slice(0, 10)}.json`, JSON.stringify(s, null, 1));
+  $('#dlk').onclick = () => download(`keystrokes-${s.id.slice(0, 8)}.csv`, '﻿' + ['t_ms;event;key;code;location;repeat;shift;ctrl;alt;meta;capslock;text_len;cursor;item',
+    ...s.keystrokes.map(k => [String(k.t).replace('.', ','), k.e === 'd' ? 'keydown' : 'keyup', k.k === ';' ? '";"' : k.k === '"' ? '""""' : k.k, k.c, k.l, k.r, k.m & 1 ? 1 : 0, k.m & 2 ? 1 : 0, k.m & 4 ? 1 : 0, k.m & 8 ? 1 : 0, k.m & 16 ? 1 : 0, k.n, k.s, k.i + 1].join(';'))].join('\r\n'), 'text/csv');
+  $('#del').onclick = async () => { if (await modal({ title: 'Session löschen?', body: '<p>Das kann nicht rückgängig gemacht werden.</p>', ok: 'Löschen', danger: true })) { await DB.del(s.id); location.hash = '#/results'; } };
+}
+
+/* ---------- Hintergrundmusik ---------- */
+function viewMusic() {
+  const st = Settings.get();
+  app().innerHTML = `<h1>Hintergrundmusik</h1><div class="grid cols-2">
+    <div class="card"><h2>Auswahl</h2>
+      <p class="muted">Läuft in Schleife, sobald die Übung beginnt (nach dem Countdown), und wird zum Testende ausgeblendet. MP3-Dateien in den Ordner <code>music</code> neben der <code>index.html</code> legen.</p>
+      <label class="field"><span>Musik</span><select id="s-music"><option value="">Keine Hintergrundmusik</option>${st.musicFiles.map(f => `<option value="${esc(f)}">${esc(f.replace(/\.mp3$/i, ''))}</option>`).join('')}${st.musicFile && !st.musicFiles.includes(st.musicFile) ? `<option value="${esc(st.musicFile)}">${esc(st.musicFile)} (nicht gefunden)</option>` : ''}</select></label>
+      <label class="field"><span>Lautstärke: <b id="s-vol-l">${nf(st.musicVolume * 100, 0)} %</b></span><input type="range" id="s-vol" min="0" max="1" step="0.05" value="${st.musicVolume}"></label>
+      <div class="row"><button class="btn" id="s-preview">${Music.playing() ? 'Stopp' : 'Probehören'}</button><button class="btn" id="s-rescan">Ordner neu einlesen</button><button class="btn hidden" id="s-pick">Ordner „music“ wählen …</button></div>
+      <p class="muted" id="s-music-status" style="margin-top:10px;font-size:.85rem">Suche …</p>
+      <input type="file" id="s-pick-input" webkitdirectory multiple class="hidden"></div>
+    <div class="card"><h2>So funktioniert's</h2>
+      <p>Lege MP3-Dateien in den Ordner <code>music</code> direkt neben der <code>index.html</code>:</p>
+      <pre class="diff" style="margin:0 0 12px">index.html\nmusic/\n  ├─ Neon Nights.mp3\n  └─ Outrun.mp3</pre>
+      <p class="muted" style="font-size:.9rem">Auf einem Webserver wird der Ordner automatisch eingelesen (Ordnerliste muss erlaubt sein, Apache: <code>Options +Indexes</code>). Ist das nicht möglich, eine Datei <code>music/playlist.txt</code> mit einem Dateinamen pro Zeile anlegen. Als lokale Datei geöffnet, den Ordner einmal per Dialog auswählen.</p>
+      <p class="muted" style="font-size:.9rem">Die gewählte Musik gilt für alle Tests und wird in jeder Session unter „Umgebung“ mitprotokolliert, damit Ergebnisse vergleichbar bleiben.</p></div>
+  </div>`;
+  /* Musik: Auswahl & Lautstärke werden sofort gespeichert */
+  const sel = $('#s-music'); sel.value = st.musicFile;
+  const fillMusic = (files, msg) => {
+    const cur = Settings.get().musicFile;
+    sel.innerHTML = '<option value="">Keine Hintergrundmusik</option>' + files.map(f => `<option value="${esc(f)}">${esc(f.replace(/\.mp3$/i, ''))}</option>`).join('') + (cur && !files.includes(cur) ? `<option value="${esc(cur)}">${esc(cur)} (nicht gefunden)</option>` : '');
+    sel.value = cur; $('#s-music-status').innerHTML = msg;
+  };
+  const rescan = async () => {
+    $('#s-music-status').textContent = 'Suche …';
+    const { files, source } = await Music.scan();
+    if (source === 'file') {
+      $('#s-pick').classList.remove('hidden'); $('#s-rescan').classList.add('hidden');
+      fillMusic(files, `Die Seite ist als lokale Datei geöffnet – der Browser darf den Ordner nicht selbst auslesen. Bitte einmal <b>„Ordner „music“ wählen …“</b> klicken${files.length ? ` (zuletzt ${files.length} Datei(en) übernommen)` : ''}. Abgespielt wird trotzdem direkt aus dem Ordner.`);
+    } else fillMusic(files, files.length ? `${files.length} MP3-Datei(en) in <code>music/</code> gefunden${source === 'playlist' ? ' (über playlist.txt)' : ''}.`
+      : 'Keine MP3-Dateien gefunden. Entweder liegt nichts in <code>music/</code>, oder der Webserver zeigt keine Ordnerliste an (Apache: <code>Options +Indexes</code> für den Ordner). Alternative: <code>music/playlist.txt</code> mit einem Dateinamen pro Zeile anlegen.');
+  };
+  rescan();
+  $('#s-rescan').onclick = rescan;
+  $('#s-pick').onclick = () => $('#s-pick-input').click();
+  $('#s-pick-input').onchange = e => { const files = Music.fromPicked(e.target.files); fillMusic(files, `${files.length} MP3-Datei(en) übernommen. Liegt die Datei nicht im Ordner <code>music</code> neben der index.html, kann sie nicht abgespielt werden.`); };
+  sel.onchange = () => { Settings.set({ musicFile: sel.value }); if (Music.playing()) { sel.value ? Music.play(sel.value, +$('#s-vol').value) : Music.stop(); syncPrev(); } };
+  $('#s-vol').oninput = e => { const v = +e.target.value; $('#s-vol-l').textContent = nf(v * 100, 0) + ' %'; Music.setVolume(v); Settings.set({ musicVolume: v }); };
+  const syncPrev = () => $('#s-preview').textContent = Music.playing() ? 'Stopp' : 'Probehören';
+  $('#s-preview').onclick = () => { if (Music.playing()) Music.stop(); else if (sel.value) Music.play(sel.value, +$('#s-vol').value); else toast('Keine Musik ausgewählt'); syncPrev(); };
+}
+
+/* ---------- Einstellungen ---------- */
+async function viewSettings() {
+  const st = Settings.get(), all = await DB.all(); const bytes = new Blob([JSON.stringify(all)]).size;
+  app().innerHTML = `<h1>Einstellungen</h1><div class="grid cols-2">
+    <div class="card"><h2>Darstellung</h2>
+      <label class="field"><span>Standard-Theme</span><select id="s-theme"><option value="office">Office</option><option value="bootstrap">Bootstrap</option><option value="terminal">Terminal / Hacker</option><option value="arcade">Arcade / 80er Neon</option></select><small class="muted">Einzelne Tests können ein eigenes Theme festlegen.</small></label>
+      <label class="check" id="s-scan-wrap"><input type="checkbox" id="s-scan" ${st.scanlines ? 'checked' : ''}><span>Scanlines anzeigen<br><small class="muted">Nur für die Themes Terminal und Arcade.</small></span></label>
+      <label class="field" style="margin-top:12px"><span>Organisation (wird Bewerbern angezeigt)</span><input type="text" id="s-org" value="${esc(st.orgName)}"></label>
+      <button class="btn primary" id="s-save">Speichern</button></div>
+    <div class="card"><h2>Admin-PIN</h2><p class="muted">Schützt Ergebnisse, Tests und Einstellungen vor Bewerbern am Prüfungs-PC. Hinweis: einfache Sperre im Browser, keine echte Verschlüsselung.</p>
+      <p>Status: ${st.adminPinHash ? '<span class="badge ok">aktiv</span>' : '<span class="badge">nicht gesetzt</span>'}</p>
+      <div class="row"><button class="btn" id="s-pin">${st.adminPinHash ? 'PIN ändern' : 'PIN festlegen'}</button>${st.adminPinHash ? '<button class="btn danger" id="s-nopin">PIN entfernen</button><button class="btn" id="s-lock">Jetzt sperren</button>' : ''}</div></div>
+    <div class="card"><h2>Daten</h2><table><tbody>
+      <tr><td>Speicherort</td><td>${DB.fallback ? 'localStorage (eingeschränkt, ca. 5 MB)' : 'IndexedDB dieses Browsers'}</td></tr>
+      <tr><td>Sessions</td><td>${all.length} (${nf(bytes / 1024 / 1024, 2)} MB)</td></tr><tr><td>Tests</td><td>${Configs.all().length}</td></tr>
+      <tr><td>Version</td><td>${APP_VERSION} · Schema ${SCHEMA_VERSION}</td></tr></tbody></table>
+      <div class="notice warn" style="margin-top:12px">Alle Daten liegen nur in diesem Browser auf diesem PC. Browserdaten löschen = Ergebnisse weg. Regelmäßig unter „Ergebnisse“ als JSON exportieren.</div>
+      <div class="row"><button class="btn" id="s-reset">Standard-Tests wiederherstellen</button><button class="btn danger" id="s-wipe">Alle Sessions löschen</button></div></div>
+  </div>`;
+  $('#s-theme').value = st.theme;
+  $('#s-save').onclick = () => { Settings.set({ theme: $('#s-theme').value, orgName: $('#s-org').value.trim(), scanlines: $('#s-scan').checked }); applyTheme($('#s-theme').value); toast('Gespeichert'); };
+  const syncScan = () => $('#s-scan-wrap').style.opacity = ['terminal', 'arcade'].includes($('#s-theme').value) ? 1 : .5;
+  $('#s-theme').onchange = syncScan; syncScan();
+  $('#s-pin').onclick = async () => { const p = await modal({ title: 'Neue Admin-PIN', input: { type: 'password', placeholder: 'mind. 4 Zeichen' } }); if (p && p.length >= 4) { Settings.set({ adminPinHash: pinHash(p) }); sessionStorage.setItem('ta_unlocked', '1'); viewSettings(); } else if (p != null) modal({ title: 'PIN zu kurz', cancel: null }); };
+  const np = $('#s-nopin'); if (np) np.onclick = () => { Settings.set({ adminPinHash: '' }); viewSettings(); };
+  const lk = $('#s-lock'); if (lk) lk.onclick = () => { Admin.lock(); location.hash = '#/'; };
+  $('#s-reset').onclick = () => { Configs.resetDefaults(); toast('Standard-Tests wiederhergestellt'); };
+  $('#s-wipe').onclick = async () => { if (await modal({ title: 'Alle Sessions löschen?', body: `<p>${all.length} Sessions werden endgültig gelöscht. Vorher exportieren!</p>`, ok: 'Endgültig löschen', danger: true })) { await DB.clear(); viewSettings(); } };
+}
+
+/* ======================= 11. THEME & ROUTER ======================= */
+function applyTheme(t, persist = true) {
+  document.documentElement.dataset.theme = t;
+  document.documentElement.classList.toggle('no-scanlines', !Settings.get().scanlines);
+  $('#sb-theme').textContent = 'Theme: ' + ({ office: 'Office', bootstrap: 'Bootstrap', terminal: 'Terminal', arcade: 'Arcade' }[t] || t);
+  if (persist) Settings.set({ theme: t });
+}
+async function route() {
+  Tip.hide();
+  if (activeRunner && !activeRunner.finished) { const r0 = activeRunner; r0.onDone = () => {}; activeRunner = null; r0.finish('aborted'); }
+  Music.stop(true); // Musik läuft nur während eines Tests bzw. beim Probehören
+  const parts = location.hash.replace(/^#\/?/, '').split('/');
+  const [r, a, b] = parts;
+  document.body.classList.remove('kiosk');
+  applyTheme(Settings.get().theme, false);
+  $$('#nav a').forEach(x => x.classList.toggle('active', x.dataset.nav === (r || 'home') || (r === 'session' && x.dataset.nav === 'results')));
+  if (r === 'run') return viewRun(a);
+  if (Admin.locked() && !(await Admin.unlock())) { app().innerHTML = '<div class="card center-card"><h2>Gesperrt</h2><p>Dieser Bereich ist durch eine Admin-PIN geschützt.</p><button class="btn primary" onclick="route()">Erneut versuchen</button></div>'; return; }
+  window.scrollTo(0, 0);
+  const n = (await DB.all()).length; $('#sb-sessions').textContent = `${n} Session${n === 1 ? '' : 's'} gespeichert`;
+  if (r === 'tests' && a === 'new') return viewEditor(null);
+  if (r === 'tests' && a === 'edit') return viewEditor(b);
+  if (r === 'tests') return viewTests();
+  if (r === 'results') return viewResults();
+  if (r === 'session') return viewSession(a);
+  if (r === 'music') return viewMusic();
+  if (r === 'settings') return viewSettings();
+  return viewHome();
+}
+(async function init() {
+  await DB.open();
+  applyTheme(Settings.get().theme, false);
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body>
+</html>
